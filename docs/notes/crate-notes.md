@@ -717,6 +717,7 @@ Server 自己一开始就占命名互斥体 `Local\QingjianServer`（`ipc/instan
 （`中华人民共和国` → `中华` + `人民` + `共和国`）→ 单字取词频最高的读音（`和` 取 `he`）。**一个词只写一条读音组合**，不做多音字的笛卡尔积；
 字不在参考词库里的词跳过并进 `Report::unknown`（不静默丢词）。多音字词（`美露莘 mei lu xin`）在词表第二列直接写读音。
 设置程序、Windows 旧设置、macOS 旧偏好与 Android 的参考词库都是「随包基础词库 + 随包领域词库」，不与用户开关联动。
+Android 的五本学科补充词库来自 `apps/android/app/src/main/assets/data/dicts/science-*.tsv`，词条手工选编，沿用项目许可，词频列作为排序权重。随包领域词库接受 `.qj` 和 TSV，同名优先读 `.qj`，已导入的用户词库仍只读取 `.qj`。五本词库列入 `apps/android/core/src/options.rs` 的默认开关。
 预览与落盘在 CLI 是 `--import-words` / `--import-to`；
 Server 每次轮询比对用户 `dicts` 的路径 / mtime / 长度快照，配置没变也重载新增、同名更新与移除；配置解析失败时词库沿用上次有效的开关（#36）。
 

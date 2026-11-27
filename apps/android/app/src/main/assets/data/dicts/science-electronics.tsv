@@ -1,0 +1,71 @@
+# 青简领域词库：电子信息
+电子信息	dian zi xin xi	950
+信号处理	xin hao chu li	850
+数字信号处理	shu zi xin hao chu li	840
+离散时间信号	li san shi jian xin hao	740
+采样定理	cai yang ding li	785
+奈奎斯特频率	nai kui si te pin lv	735
+模数转换	mo shu zhuan huan	760
+数模转换	shu mo zhuan huan	765
+量化误差	liang hua wu cha	705
+快速傅里叶变换	kuai su fu li ye bian huan	820
+傅里叶级数	fu li ye ji shu	750
+频谱分析	pin pu fen xi	795
+陷波滤波器	xian bo lv bo qi	640
+低通滤波器	di tong lv bo qi	810
+高通滤波器	gao tong lv bo qi	760
+带通滤波器	dai tong lv bo qi	760
+有限冲激响应	you xian chong ji xiang ying	700
+无限冲激响应	wu xian chong ji xiang ying	685
+锁相环	suo xiang huan	800
+阻抗匹配	zu kang pi pei	820
+传输线	chuan shu xian	765
+散射参数	san she can shu	720
+驻波比	zhu bo bi	700
+电磁兼容	dian ci jian rong	800
+电磁干扰	dian ci gan rao	790
+微带线	wei dai xian	690
+天线增益	tian xian zeng yi	730
+极化方向	ji hua fang xiang	680
+史密斯圆图	shi mi si yuan tu	670
+相控阵	xiang kong zhen	750
+波束赋形	bo shu fu xing	755
+载波调制	zai bo tiao zhi	725
+正交频分复用	zheng jiao pin fen fu yong	790
+多输入多输出	duo shu ru duo shu chu	750
+误码率	wu ma lv	800
+信噪比	xin zao bi	850
+信道编码	xin dao bian ma	790
+循环冗余校验	xun huan rong yu jiao yan	780
+时钟恢复	shi zhong hui fu	680
+时钟抖动	shi zhong dou dong	720
+运算放大器	yun suan fang da qi	850
+跨阻放大器	kua zu fang da qi	710
+共模抑制比	gong mo yi zhi bi	720
+差分信号	cha fen xin hao	800
+电平转换	dian ping zhuan huan	760
+半导体器件	ban dao ti qi jian	810
+场效应晶体管	chang xiao ying jing ti guan	790
+金属氧化物半导体	jin shu yang hua wu ban dao ti	735
+晶圆制造	jing yuan zhi zao	700
+光刻工艺	guang ke gong yi	730
+数字电路	shu zi dian lu	840
+模拟电路	mo ni dian lu	840
+可编程逻辑器件	ke bian cheng luo ji qi jian	715
+现场可编程门阵列	xian chang ke bian cheng men zhen lie	785
+硬件描述语言	ying jian miao shu yu yan	730
+亚稳态	ya wen tai	730
+建立时间	jian li shi jian	720
+跨时钟域	kua shi zhong yu	750
+嵌入式系统	qian ru shi xi tong	850
+微控制器	wei kong zhi qi	800
+直接存储器访问	zhi jie cun chu qi fang wen	750
+工业总线	gong ye zong xian	740
+串行外设接口	chuan hang wai she jie kou	775
+通用异步收发器	tong yong yi bu shou fa qi	740
+实时操作系统	shi shi cao zuo xi tong	780
+硬件在环	ying jian zai huan	695
+电源完整性	dian yuan wan zheng xing	725
+信号完整性	xin hao wan zheng xing	790
+印制电路板	yin zhi dian lu ban	810
+脉宽调制	mai kuan tiao zhi	805

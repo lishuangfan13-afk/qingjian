@@ -4,8 +4,18 @@ use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
 use ::jni::sys::{jboolean, jint, jlong, jstring};
 
-use super::frame;
+use super::{frame, with_session};
 use crate::session::Session;
+
+/// 候选条上的「撤销」应先收起，再处理下一次删除。
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_hasOffer<'local>(
+    _env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    handle: jlong,
+) -> jboolean {
+    jboolean::from(with_session(handle, |session| session.has_offer()).unwrap_or(false))
+}
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_push<'local>(

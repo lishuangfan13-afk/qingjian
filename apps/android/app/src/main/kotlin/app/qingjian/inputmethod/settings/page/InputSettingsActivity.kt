@@ -12,7 +12,7 @@ import app.qingjian.inputmethod.settings.home.SettingsPage
 
 /**
  * 输入二级页：管「打出什么字」——中文输入方案（选了双拼 / 五笔多出各自的选项）、拼音（模糊音、纠错、分次选词）、
- * 中英混打、候选后面配的 emoji / 颜文字 / 符号、标点与字形、学习输入习惯。与 PC 设置程序「输入」「中英文」「候选」页的同名项一致；改了马上写设置，开着的键盘跟着重建。
+ * 中英混打、候选后面配的 emoji / 颜文字 / 符号、标点与字形。改了马上写设置，开着的键盘跟着重建。
  */
 class InputSettingsActivity : PageActivity() {
     override val title = R.string.page_input
@@ -72,13 +72,6 @@ class InputSettingsActivity : PageActivity() {
                 },
                 variantPicker(settings),
                 footer = R.string.traditional_variant_note,
-            ),
-            ui.group(
-                null,
-                ui.toggle(R.string.learning_title, null, options.learning) {
-                    prefs.edit().putBoolean(Settings.KEY_LEARNING, it).apply()
-                },
-                footer = R.string.learning_note,
             ),
         )
     }

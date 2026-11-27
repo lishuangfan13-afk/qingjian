@@ -11,7 +11,6 @@ import app.qingjian.inputmethod.settings.page.KeyboardSettingsActivity
 enum class BottomAction(val label: Int, val icon: Icon?) {
     SWITCH_INPUT_METHOD(R.string.bottom_switch, Icon.GLOBE),
     VOICE(R.string.bottom_voice, Icon.MIC),
-    CLIPBOARD(R.string.bottom_clipboard, Icon.CLIPBOARD),
     HIDE_KEYBOARD(R.string.bottom_hide, Icon.HIDE),
     NONE(R.string.bottom_none, null),
     ;

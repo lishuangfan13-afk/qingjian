@@ -21,8 +21,6 @@ fn candidate(text: &str, senses: &[(Option<&'static str>, &str, bool)]) -> Frame
             })
             .collect(),
         forgettable: true,
-        cloud: false,
-        contact: false,
         diff: Vec::new(),
     }
 }
@@ -88,15 +86,6 @@ fn emoji_candidates_only_hold_their_place() {
     assert_eq!(rows[1].text, "\u{3000}".repeat(3));
     assert_eq!(rows[2].text, "\u{3000}".repeat(2));
     assert_eq!(rows[3].text, "微笑");
-}
-
-#[test]
-fn cloud_candidates_carry_the_cloud_mark() {
-    let mut cloud = candidate("空间改造方案", &[]);
-    cloud.cloud = true;
-    let rows = rows(&[candidate("空间", &[]), cloud], 1.0, chars);
-    assert!(!rows[0].cloud);
-    assert!(rows[1].cloud);
 }
 
 #[test]

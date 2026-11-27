@@ -11,6 +11,7 @@ pub use entry::DictionaryEntry;
 pub use page::DictionaryPage;
 pub use request::DictionaryRequest;
 
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use qingjian_dictionary::{Dictionary, DictionaryError, import};
@@ -19,7 +20,7 @@ use qingjian_dictionary::{Dictionary, DictionaryError, import};
 const DOMAIN_PREFIX: &str = "青简领域词库：";
 
 /// 随包领域词库的目录。
-pub(crate) fn domains_dir(data_dir: &Path) -> PathBuf {
+fn domains_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("dicts")
 }
 
@@ -30,13 +31,32 @@ pub(crate) fn imported_dir(user_dir: &Path) -> PathBuf {
 
 /// 目录里的 `.qj`，按文件名排，返回 (id, 路径)；目录不存在为空。以 `.` 开头的跳过。
 pub(crate) fn files(dir: &Path) -> Vec<(String, PathBuf)> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    list_files(dir, is_packed)
+}
+
+/// 随包目录里的小词库可以直接用 TSV；同一本已经打包成 `.qj` 时优先使用二进制版本。
+pub(crate) fn domain_files(data_dir: &Path) -> Vec<(String, PathBuf)> {
+    list_files(&domains_dir(data_dir), |path| {
+        is_packed(path) || (is_tsv(path) && !path.with_extension("qj").is_file())
+    })
+}
+
+fn is_packed(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| extension == "qj")
+}
+
+fn is_tsv(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| extension == "tsv")
+}
+
+fn list_files(dir: &Path, supported: impl Fn(&Path) -> bool) -> Vec<(String, PathBuf)> {
+    let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
     };
     let mut files: Vec<(String, PathBuf)> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|e| e == "qj"))
+        .filter(|path| path.is_file() && supported(path))
         .filter_map(|path| {
             let stem = path.file_stem()?.to_str()?.to_owned();
             (!stem.starts_with('.')).then_some((stem, path))
@@ -59,8 +79,8 @@ pub fn dictionaries(
         message = remove_one(user_dir, id);
     }
     DictionaryPage {
-        domains: entries(&domains_dir(data_dir)),
-        imported: entries(&imported_dir(user_dir)),
+        domains: entries(domain_files(data_dir)),
+        imported: entries(files(&imported_dir(user_dir))),
         message,
     }
 }
@@ -73,26 +93,48 @@ pub fn dictionaries_json(data_dir: &Path, user_dir: &Path, request: &str) -> Str
     serde_json::to_string(&dictionaries(data_dir, user_dir, &request)).unwrap_or_default()
 }
 
-fn entries(dir: &Path) -> Vec<DictionaryEntry> {
-    files(dir)
+fn entries(files: Vec<(String, PathBuf)>) -> Vec<DictionaryEntry> {
+    files
         .into_iter()
-        .filter_map(|(id, path)| match Dictionary::from_path(&path) {
-            Ok(dictionary) => {
-                let metadata = dictionary.metadata();
-                let name = metadata.map_or(id.as_str(), |m| m.name.as_str());
-                Some(DictionaryEntry {
-                    name: name.strip_prefix(DOMAIN_PREFIX).unwrap_or(name).to_owned(),
-                    license: metadata.map(|m| m.license.clone()).unwrap_or_default(),
-                    entries: dictionary.len(),
-                    id,
-                })
-            }
+        .filter_map(|(id, path)| match read_entry(id, &path) {
+            Ok(entry) => Some(entry),
             Err(error) => {
-                tracing::warn!(%error, file = %path.display(), "词库读不了，不列");
+                tracing::warn!(%error, file = %path.display(), "Skipping unreadable dictionary");
                 None
             }
         })
         .collect()
+}
+
+fn read_entry(id: String, path: &Path) -> Result<DictionaryEntry, DictionaryError> {
+    if is_tsv(path) {
+        let text = fs::read_to_string(path)?;
+        let name = text
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("# "))
+            .and_then(|line| line.strip_prefix(DOMAIN_PREFIX))
+            .unwrap_or(&id)
+            .to_owned();
+        return Ok(DictionaryEntry {
+            id,
+            name,
+            license: "GPL-3.0-or-later".to_owned(),
+            entries: Dictionary::parse(&text)?.len(),
+        });
+    }
+
+    let dictionary = Dictionary::from_path(path)?;
+    let metadata = dictionary.metadata();
+    let name = metadata.map_or(id.as_str(), |metadata| metadata.name.as_str());
+    Ok(DictionaryEntry {
+        name: name.strip_prefix(DOMAIN_PREFIX).unwrap_or(name).to_owned(),
+        license: metadata
+            .map(|metadata| metadata.license.clone())
+            .unwrap_or_default(),
+        entries: dictionary.len(),
+        id,
+    })
 }
 
 /// 无读音词表的参考词库：随包基础词库加随包领域词库，读不到的跳过。
@@ -109,7 +151,7 @@ fn reference_dictionaries(data_dir: &Path) -> Vec<Dictionary> {
         data_dir.join("dict.tsv")
     };
     read(&base);
-    for (_, path) in files(&domains_dir(data_dir)) {
+    for (_, path) in domain_files(data_dir) {
         read(&path);
     }
     references

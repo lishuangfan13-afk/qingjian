@@ -30,14 +30,6 @@ object SettingChoices {
     }
 
     /** 剪贴板最多存多少条的几档。 */
-    val clipboardLimits: List<Int> by lazy {
-        val array = json.optJSONArray("clipboard_limits") ?: JSONArray()
-        List(array.length(), array::getInt)
-    }
-
-    val defaultClipboardLimit: Int by lazy { json.optInt("default_clipboard_limit", 1) }
-
-    /** 候选后面最多配几个 emoji / 颜文字 / 符号的几档，0 是不配。 */
     val extraCounts: List<Int> by lazy {
         val array = json.optJSONArray("extra_counts") ?: JSONArray()
         List(array.length(), array::getInt)

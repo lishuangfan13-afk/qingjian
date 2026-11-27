@@ -14,17 +14,13 @@ impl Session {
         {
             return self.refresh(String::new());
         }
-        // 刚上屏的名字还在光标前：接着给它的电话、邮箱；刚上屏的词还在光标前：接着给联想词；
+        // 刚上屏的词还在光标前：接着给联想词；
         // 刚清空、光标前还是空的：留着「撤销」（`refresh` 会清掉，先拿出来）
-        let after_contact = self.after_contact.take();
         let after_commit = self.after_commit.take();
         let cleared = self.cleared.take();
         let mut frame = self.refresh(String::new());
         if let Some(text) = cleared.filter(|_| before_cursor.is_empty()) {
             self.offer_undo(text, &mut frame);
-        }
-        if let Some(name) = after_contact.filter(|name| before_cursor.ends_with(name.as_str())) {
-            self.offer_contact(&name, &mut frame);
         }
         if let Some(text) = after_commit.filter(|text| before_cursor.ends_with(text.as_str())) {
             self.offer_follow_ups(&text, &mut frame);
@@ -98,19 +94,12 @@ impl Session {
             }
             return self.refresh(commit);
         }
-        if let Some(commit) = self.select_sentence(index) {
-            return self.refresh(commit);
-        }
         let Some(candidate) = self.candidates.items.get(index).cloned() else {
             return self.refresh(String::new());
         };
         let commit = self.engine.commit(&candidate);
         let mut frame = self.refresh(commit.clone());
-        if self.engine.is_contact(&candidate.text) {
-            self.offer_contact(&candidate.text, &mut frame);
-        } else {
-            self.offer_follow_ups(&commit, &mut frame);
-        }
+        self.offer_follow_ups(&commit, &mut frame);
         frame
     }
 
@@ -197,9 +186,9 @@ impl Session {
         frame
     }
 
-    /// 候选条上放着上屏名字后的电话邮箱、或清空后的「撤销」：删除键、重输键先只收起它们，不动输入框里的字。
+    /// 候选条上放着清空后的「撤销」：删除键、重输键先只收起它们，不动输入框里的字。
     pub fn has_offer(&self) -> bool {
-        self.after_contact.is_some() || self.cleared.is_some()
+        self.cleared.is_some()
     }
 
     fn offer_undo(&mut self, text: String, frame: &mut Frame) {

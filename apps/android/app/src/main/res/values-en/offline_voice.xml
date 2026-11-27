@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_microphone_failed">Could not open the microphone</string>
+    <string name="voice_local_model_failed">The offline speech model is unavailable</string>
+    <string name="voice_local_busy">Speech recognition could not keep up. Try again.</string>
+</resources>

@@ -53,25 +53,12 @@ data class Settings(
     /** 五笔与拼音混输（同 PC 五笔、拼音两边都开）。 */
     val wubiMixed: Boolean,
     /** 记剪贴板历史（复制的文字、图片存在本机）。 */
-    val recordClipboard: Boolean,
     /** 剪贴板最多存多少条，超了丢最旧的。 */
-    val clipboardLimit: Int,
     /** 剪贴板里像代码的文字按关键字、字符串、注释、数字上色。 */
-    val codeHighlight: Boolean,
     /** 模糊音、中文标点全半角、打拼音时给不给英文词、学习语言、繁体字形、学习开关、附加词库（交给 Core）。 */
     val inputOptions: InputOptions,
     /** 英文键盘也组句给英文词候选；关了字母直接上屏。 */
     val englishCandidates: Boolean,
-    /** 补充译词：随包释义表查不到译词的词上屏后问云端补写（缺省关，要先配好云端）。 */
-    val glossFill: Boolean,
-    /** 云联想与整句补全（缺省关，要先配好云端）。 */
-    val cloudPredict: Boolean,
-    /** 云联想只在 Wi-Fi（含有线）下发（缺省开）；快捷翻译与补充译词不受限。 */
-    val cloudWifiOnly: Boolean,
-    /** 通讯录里的名字进候选（缺省关，打开时才要读通讯录的权限），只在本机用。 */
-    val contacts: Boolean,
-    /** 上屏通讯录里的名字后，候选条接着给这个人的电话、邮箱（缺省开，[contacts] 开着才起作用）。 */
-    val contactDetails: Boolean,
     /** 键盘、候选条与面板用的主题（内置主题 id，同 PC 的 `[general] theme`）。 */
     val theme: String,
     val appearance: Appearance,
@@ -113,9 +100,6 @@ data class Settings(
         const val KEY_SHUANGPIN_RAW = "shuangpin_raw_preedit"
         const val KEY_SHUANGPIN_HINTS = "shuangpin_hints"
         const val KEY_WUBI_MIXED = "wubi_mixed"
-        const val KEY_RECORD_CLIPBOARD = "record_clipboard"
-        const val KEY_CLIPBOARD_LIMIT = "clipboard_limit"
-        const val KEY_CODE_HIGHLIGHT = "code_highlight"
         const val KEY_FUZZY = "fuzzy"
         const val KEY_FULL_WIDTH = "full_width_punctuation"
         const val KEY_PAIR_PUNCTUATION = "pair_punctuation"
@@ -125,7 +109,6 @@ data class Settings(
         const val KEY_ENGLISH_CANDIDATES = "english_candidates"
         const val KEY_LEARNING_LANGUAGE = "learning_language"
         const val KEY_TRADITIONAL_VARIANT = "traditional_variant"
-        const val KEY_LEARNING = "learning"
         const val KEY_HOLD_SELECTIONS = "hold_selections"
         const val KEY_SPELLING_CORRECTION = "spelling_correction"
         const val KEY_ZERO_INITIAL_ABBREVIATION = "zero_initial_abbreviation"
@@ -135,11 +118,6 @@ data class Settings(
         const val KEY_SYMBOLS = "symbols"
         const val KEY_DOMAINS = "domains"
         const val KEY_DISABLED_DICTIONARIES = "disabled_dictionaries"
-        const val KEY_GLOSS_FILL = "gloss_fill"
-        const val KEY_CLOUD_PREDICT = "cloud_predict"
-        const val KEY_CLOUD_WIFI_ONLY = "cloud_wifi_only"
-        const val KEY_CONTACTS = "contacts"
-        const val KEY_CONTACT_DETAILS = "contact_details"
         const val KEY_THEME = "theme"
         const val KEY_APPEARANCE = "appearance"
         const val KEY_TEXT_SIZE = "text_size"
@@ -193,9 +171,6 @@ data class Settings(
                 shuangpinRawPreedit = prefs.getBoolean(KEY_SHUANGPIN_RAW, false),
                 shuangpinHints = prefs.getBoolean(KEY_SHUANGPIN_HINTS, true),
                 wubiMixed = prefs.getBoolean(KEY_WUBI_MIXED, false),
-                recordClipboard = prefs.getBoolean(KEY_RECORD_CLIPBOARD, true),
-                clipboardLimit = prefs.getInt(KEY_CLIPBOARD_LIMIT, SettingChoices.defaultClipboardLimit).coerceAtLeast(1),
-                codeHighlight = prefs.getBoolean(KEY_CODE_HIGHLIGHT, true),
                 inputOptions = InputOptions(
                     fuzzy = prefs.getStringSet(KEY_FUZZY, null).orEmpty().toSet(),
                     fullWidthPunctuation = prefs.getBoolean(KEY_FULL_WIDTH, true),
@@ -205,7 +180,7 @@ data class Settings(
                     chineseFirst = prefs.getBoolean(KEY_CHINESE_FIRST, false),
                     learningLanguage = learningLanguage(context),
                     traditionalVariant = prefs.getString(KEY_TRADITIONAL_VARIANT, null) ?: SettingChoices.defaultTraditionalVariant,
-                    learning = prefs.getBoolean(KEY_LEARNING, true),
+                    learning = false,
                     holdSelections = prefs.getBoolean(KEY_HOLD_SELECTIONS, true),
                     spellingCorrection = prefs.getBoolean(KEY_SPELLING_CORRECTION, true),
                     zeroInitialAbbreviation = prefs.getBoolean(KEY_ZERO_INITIAL_ABBREVIATION, false),
@@ -218,11 +193,6 @@ data class Settings(
                     dictionariesStamp = prefs.getLong(KEY_DICTIONARIES_STAMP, 0),
                 ),
                 englishCandidates = prefs.getBoolean(KEY_ENGLISH_CANDIDATES, true),
-                glossFill = prefs.getBoolean(KEY_GLOSS_FILL, false),
-                cloudPredict = prefs.getBoolean(KEY_CLOUD_PREDICT, false),
-                cloudWifiOnly = prefs.getBoolean(KEY_CLOUD_WIFI_ONLY, true),
-                contacts = prefs.getBoolean(KEY_CONTACTS, false),
-                contactDetails = prefs.getBoolean(KEY_CONTACT_DETAILS, true),
                 theme = prefs.getString(KEY_THEME, null) ?: DEFAULT_THEME,
                 appearance = Appearance.of(prefs.getString(KEY_APPEARANCE, null)),
                 textSize = TextSize.of(prefs.getString(KEY_TEXT_SIZE, null)),

@@ -9,28 +9,19 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import app.qingjian.inputmethod.R
-import app.qingjian.inputmethod.clipboard.sync.ClipboardSync
-import app.qingjian.inputmethod.cloud.CloudConfig
 import app.qingjian.inputmethod.core.store.SettingChoices
 import app.qingjian.inputmethod.core.store.Themes
 import app.qingjian.inputmethod.panel.base.PanelIcons.Icon
 import app.qingjian.inputmethod.settings.Settings
 import app.qingjian.inputmethod.settings.page.AboutActivity
-import app.qingjian.inputmethod.settings.page.AdvancedActivity
 import app.qingjian.inputmethod.settings.page.AppearanceActivity
-import app.qingjian.inputmethod.settings.page.ClipboardSettingsActivity
-import app.qingjian.inputmethod.settings.page.ClipboardSyncActivity
-import app.qingjian.inputmethod.settings.page.CloudSettingsActivity
 import app.qingjian.inputmethod.settings.page.DictionariesActivity
 import app.qingjian.inputmethod.settings.page.InputSettingsActivity
 import app.qingjian.inputmethod.settings.page.KeyboardSettingsActivity
-import app.qingjian.inputmethod.settings.page.VoiceSettingsActivity
 import app.qingjian.inputmethod.settings.widget.SettingsWidgets
-import app.qingjian.inputmethod.voice.VoiceConfig
 
 /**
- * 设置 tab：顶上是「青简是不是当前输入法」，下面按 打字 / 学语言 / 剪贴板 / 联网服务 / 数据与关于 分组，
- * 每行右边是当前值，点进对应的二级页。
+ * 设置 tab：显示是否已切到青简，提供打字、词语释义和外观设置入口。
  */
 class SettingsPage(private val activity: Activity, private val ui: SettingsWidgets) : AppPage {
     private val colors get() = ui.colors
@@ -40,8 +31,6 @@ class SettingsPage(private val activity: Activity, private val ui: SettingsWidge
 
     private fun signature(settings: Settings) = listOf(
         ImeState.of(activity), settings.layout, settings.theme, settings.appearance, settings.inputOptions.learningLanguage,
-        settings.recordClipboard, settings.clipboardLimit, ClipboardSync.enabled(activity),
-        CloudConfig.load(activity).ready, VoiceConfig.load(activity).provider,
     )
 
     override fun stale() = signature(Settings.load(activity)) != shown
@@ -65,28 +54,7 @@ class SettingsPage(private val activity: Activity, private val ui: SettingsWidge
             ))
             addView(learning(settings))
             addView(ui.group(
-                R.string.section_clipboard,
-                ui.entry(
-                    Icon.CLIPBOARD, R.string.section_clipboard,
-                    if (settings.recordClipboard) activity.getString(R.string.clipboard_limit_value, settings.clipboardLimit) else activity.getString(R.string.value_off),
-                ) { open(ClipboardSettingsActivity::class.java) },
-                ui.entry(Icon.GLOBE, R.string.page_clipboard_sync, activity.getString(if (ClipboardSync.enabled(activity)) R.string.value_on else R.string.value_off)) {
-                    open(ClipboardSyncActivity::class.java)
-                },
-            ))
-            addView(ui.group(
-                R.string.section_online,
-                ui.entry(Icon.CLOUD, R.string.section_cloud, activity.getString(if (CloudConfig.load(activity).ready) R.string.value_set else R.string.value_unset)) {
-                    open(CloudSettingsActivity::class.java)
-                },
-                ui.entry(Icon.MIC, R.string.page_voice, activity.getString(if (VoiceConfig.load(activity).provider == VoiceConfig.PROVIDER_NONE) R.string.value_unset else R.string.value_set)) {
-                    open(VoiceSettingsActivity::class.java)
-                },
-                footer = R.string.online_note,
-            ))
-            addView(ui.group(
                 null,
-                ui.entry(Icon.LOCK, R.string.page_advanced, null, muted = true) { open(AdvancedActivity::class.java) },
                 ui.entry(Icon.INFO, R.string.page_about, null, muted = true) { open(AboutActivity::class.java) },
             ))
         }
@@ -121,7 +89,7 @@ class SettingsPage(private val activity: Activity, private val ui: SettingsWidge
         },
     )
 
-    /** 学习语言：点开直接弹单选框，换了键盘立即换译词，生词本与统计页也跟着换。 */
+    /** 切换候选旁的随包释义语言。 */
     private fun learning(settings: Settings): View {
         val languages = SettingChoices.learningLanguages
         val current = settings.inputOptions.learningLanguage

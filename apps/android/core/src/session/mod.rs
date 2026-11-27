@@ -1,14 +1,10 @@
 //! 一个输入法服务实例对应的输入会话：结构与重画在这里，操作按职责分在子模块。
 
-mod clipboard;
-mod cloud;
-mod contacts;
 mod dictionaries;
 mod display;
 mod follow_up;
 mod keys;
 mod options;
-mod prediction;
 mod scheme;
 mod swipe;
 mod voice;
@@ -17,8 +13,8 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use qingjian_core::{
-    CandidateList, Engine, NoTranscriber, RomajiComposer, ShapeDecoder, SurroundingText,
-    SwipeDecoder, SwipeLexicon, TraditionalVariant, Transcriber, differs_from_lead,
+    CandidateList, Engine, RomajiComposer, ShapeDecoder, SwipeDecoder, SwipeLexicon,
+    TraditionalVariant, differs_from_lead,
 };
 
 use crate::frame::{Frame, FrameCandidate};
@@ -53,7 +49,7 @@ pub struct Session {
     /// 随包数据目录，换学习语言时从这里装释义表。
     data_dir: PathBuf,
 
-    /// 学习数据目录（个人释义表在这里）。
+    /// 用户导入词库的目录。
     user_dir: PathBuf,
 
     /// 功能面板「繁体」开着时用的字形（键盘设置里选）。
@@ -61,18 +57,6 @@ pub struct Session {
 
     /// 挂着的附加词库，见 [`Self::sync_dictionaries`]。
     dictionaries: Vec<Mounted>,
-
-    /// 这段组句的光标前后文，发云联想时用；见 [`Self::set_surrounding`]。
-    surrounding: Option<SurroundingText>,
-
-    /// 插进候选的整句补全在第几个；选它走 `accept_prediction`。
-    sentence_at: Option<usize>,
-
-    /// 上屏通讯录里的名字后给不给这个人的电话、邮箱（键盘设置里的开关）。
-    contact_details: bool,
-
-    /// 刚上屏的通讯录名字，候选条上正放着它的电话、邮箱；光标前的文字不再以它结尾、或有别的操作就清掉。
-    after_contact: Option<String>,
 
     /// 中文词上屏后候选条给不给联想词（键盘设置里的开关）。
     follow_ups: bool,
@@ -85,12 +69,6 @@ pub struct Session {
 
     /// 删除键上划刚清掉的文字，候选条上放着「撤销」；光标前又有字、或有别的操作就清掉。
     cleared: Option<String>,
-
-    /// 快捷翻译、常用语编辑这些工具框开着：打的字不进应用，不发云联想。
-    tools_open: bool,
-
-    /// Rust 侧的语音识别方（云端、离线模型）；系统识别器在壳里，不经这里。
-    transcriber: Box<dyn Transcriber>,
 
     /// 滑行轨迹的解码。
     swipe_decoder: Box<dyn SwipeDecoder>,
@@ -118,36 +96,26 @@ impl Session {
             kana: None,
             traditional_variant: TraditionalVariant::Taiwan,
             dictionaries: Vec::new(),
-            surrounding: None,
-            sentence_at: None,
-            tools_open: false,
-            contact_details: false,
-            after_contact: None,
             follow_ups: true,
             after_commit: None,
             follow_up_at: None,
             cleared: None,
-            transcriber: Box::new(NoTranscriber),
             swipe_decoder: Box::new(ShapeDecoder),
             swipe_pinyin: OnceLock::new(),
             swipe_english: OnceLock::new(),
         }
     }
 
-    /// 输入框换了或键盘收起：丢掉组句、断开上文、学习数据落盘。
+    /// 输入框换了或键盘收起：丢掉组句、断开上文。
     pub fn reset(&mut self) {
         self.engine.clear();
         self.engine.break_chain();
         self.engine.note_displayed(std::iter::empty());
-        self.engine.flush_learning();
         self.candidates.items.clear();
         self.preedit.clear();
         self.preedit_cursor = 0;
         self.pinyin_choices.clear();
-        self.surrounding = None;
-        self.sentence_at = None;
         self.completions.clear();
-        self.after_contact = None;
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
@@ -160,7 +128,6 @@ impl Session {
         self.pinyin_choices.clear();
         self.preedit_pinned = (0, 0);
         self.completions.clear();
-        self.after_contact = None;
         self.after_commit = None;
         self.follow_up_at = None;
         self.cleared = None;
@@ -211,7 +178,6 @@ impl Session {
                 }
             }
         }
-        self.request_prediction();
         self.frame(commit)
     }
 
@@ -235,9 +201,7 @@ impl Session {
                         .items
                         .first()
                         .map_or_else(Vec::new, |lead| differs_from_lead(lead, candidate));
-                    FrameCandidate::from(candidate)
-                        .with_contact(self.engine.is_contact(&candidate.text))
-                        .with_diff(diff)
+                    FrameCandidate::from(candidate).with_diff(diff)
                 })
                 .collect(),
             expression: self.engine.expression_mode() || self.engine.unicode_entry(),

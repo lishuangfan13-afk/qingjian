@@ -8,7 +8,7 @@ use crate::frame::Frame;
 use crate::options::InputOptions;
 
 impl Session {
-    /// 换模糊音、标点全半角、中英混输、学习语言、学习开关、繁体字形、附加词库、分次选词、拼写纠错、零声母简写、上屏后联想这几项；组句中的候选跟着重算。
+    /// 随键盘设置调整输入选项和随包词库；组句中的候选跟着重算。
     pub fn set_options(&mut self, options: &InputOptions) -> Frame {
         self.engine.set_fuzzy(options.fuzzy_rules());
         self.engine
@@ -19,9 +19,6 @@ impl Session {
             .set_english_in_chinese(options.english_in_chinese);
         self.engine.set_chinese_first(options.chinese_first);
         self.set_learning_language(options.learning_language());
-        self.engine.set_learning(options.learning);
-        self.engine
-            .set_auto_phrase(options.auto_phrase, options.auto_phrase_max_chars);
         self.engine.set_hold_selections(options.hold_selections);
         self.engine.set_emoji_limit(usize::from(options.emoji));
         self.engine.set_kaomoji_limit(usize::from(options.kaomoji));
@@ -40,7 +37,6 @@ impl Session {
     }
 
     /// 学习语言变了才换释义表（每次交设置都走这里）：关是不翻译；没有这门语言的表就保持原样。
-    /// 换之前先落盘，旧语言的个人释义表与生词记录不丢。
     fn set_learning_language(&mut self, language: Option<Language>) {
         // 不翻译时 Core 报的学习语言是中文
         let current = Some(self.engine.learning_language()).filter(|l| *l != Language::Chinese);
@@ -48,13 +44,12 @@ impl Session {
             return;
         }
         let translator = match language {
-            Some(language) => match load_translator(&self.data_dir, &self.user_dir, language) {
+            Some(language) => match load_translator(&self.data_dir, language) {
                 Some(translator) => translator,
                 None => return,
             },
             None => Box::new(NoTranslator),
         };
-        self.engine.flush_learning();
         self.engine.set_translator(translator);
         tracing::info!(
             language = language.map_or("off", Language::code),

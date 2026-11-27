@@ -1,7 +1,6 @@
-//! 面板目录、常用排序与肤色的出口：都不要句柄。目录在壳第一次打开符号或表情面板时取一次，常用每次打开时取，肤色在长按表情时取。
+//! 随包面板目录和表情肤色的出口，不需要输入会话。
 
 use std::panic::catch_unwind;
-use std::path::Path;
 
 use ::jni::JNIEnv;
 use ::jni::objects::{JObject, JString};
@@ -39,48 +38,4 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_skinTones<'loca
     env.new_string(json)
         .map(JString::into_raw)
         .unwrap_or(std::ptr::null_mut())
-}
-
-/// 「常用」该显示的条目（JSON 数组），用过的在前；`group` 是「符号」或「表情」。壳每次打开面板时取。
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_panelCommon<'local>(
-    mut env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    user_dir: JString<'local>,
-    group: JString<'local>,
-) -> jstring {
-    let (Ok(user_dir), Ok(group)) = (
-        env.get_string(&user_dir).map(String::from),
-        env.get_string(&group).map(String::from),
-    ) else {
-        return std::ptr::null_mut();
-    };
-    let Ok(items) = catch_unwind(|| crate::store::catalog::common(Path::new(&user_dir), &group))
-    else {
-        tracing::error!("排常用时 panic");
-        return std::ptr::null_mut();
-    };
-    let json = serde_json::to_string(&items).expect("字符串列表总能序列化");
-    env.new_string(json)
-        .map(JString::into_raw)
-        .unwrap_or(std::ptr::null_mut())
-}
-
-/// 面板里点了一格，记一次使用。
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_recordPanelUse<'local>(
-    mut env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    user_dir: JString<'local>,
-    item: JString<'local>,
-) {
-    let (Ok(user_dir), Ok(item)) = (
-        env.get_string(&user_dir).map(String::from),
-        env.get_string(&item).map(String::from),
-    ) else {
-        return;
-    };
-    if catch_unwind(|| crate::store::catalog::record_use(Path::new(&user_dir), &item)).is_err() {
-        tracing::error!("记面板使用时 panic");
-    }
 }

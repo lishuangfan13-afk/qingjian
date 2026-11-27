@@ -44,11 +44,7 @@ class CatalogPanel(
 
     private val groupName = if (symbols) Catalog.SYMBOLS else Catalog.EMOJI
 
-    // 「常用」按用户用过的排，每次打开面板取一次；开着时不重排，格子不会在手指底下挪
-    private val all: List<CatalogSection> = Catalog.group(groupName).map { section ->
-        if (section.name != Catalog.COMMON) return@map section
-        CatalogSection(section.group, section.name, Catalog.common(context, groupName) ?: section.items)
-    }
+    private val all: List<CatalogSection> = Catalog.group(groupName)
     private val emoji = all.filter { it.name != Catalog.KAOMOJI }
     private val kaomoji = all.filter { it.name == Catalog.KAOMOJI }
 
@@ -335,7 +331,6 @@ class CatalogPanel(
 
     private fun commit(item: String) {
         actions.commitText(item)
-        Catalog.recordUse(context, item)
         if (symbols && !locked) actions.closePanel()
     }
 

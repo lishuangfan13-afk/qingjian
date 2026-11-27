@@ -4,15 +4,11 @@
 //! 穿出 JNI 边界进程就没了。这里是句柄的生命周期，各个操作在 `operations`，候选条位图在 `strip`。
 
 mod catalog;
-mod clipboard;
-mod cloud;
-mod contacts;
+mod dictionaries;
 mod expression;
-mod logging;
 mod operations;
 mod options;
 mod shuangpin;
-mod stats;
 mod strip;
 mod swipe;
 mod theme;
@@ -29,7 +25,7 @@ use crate::frame::Frame;
 use crate::handle::Handle;
 use crate::session::Session;
 
-/// 装配 Engine，返回句柄；失败返回 0，原因在 logcat。
+/// 装配 Engine，返回句柄；失败返回 0。
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
     mut env: JNIEnv<'local>,
@@ -37,7 +33,6 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
     data_dir: JString<'local>,
     user_dir: JString<'local>,
 ) -> jlong {
-    logging::init(None);
     let (Ok(data_dir), Ok(user_dir)) = (env.get_string(&data_dir), env.get_string(&user_dir))
     else {
         return 0;
@@ -61,49 +56,6 @@ pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_create<'local>(
         }
         Err(_) => {
             tracing::error!("Engine 装配时 panic");
-            0
-        }
-    }
-}
-
-/// 「青简翻译」用的句柄：轻量 Engine（[`crate::assemble_translation`]），只做翻译（`setCloud` / `translate` / `pollTranslation`），用完 `destroy`。
-/// `language` 是学习语言的代码（`off` 译成英语）；失败返回 0。
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_qingjian_inputmethod_core_Native_createTranslation<'local>(
-    mut env: JNIEnv<'local>,
-    _this: JObject<'local>,
-    data_dir: JString<'local>,
-    user_dir: JString<'local>,
-    language: JString<'local>,
-) -> jlong {
-    logging::init(None);
-    let (Ok(data_dir), Ok(user_dir), Ok(language)) = (
-        env.get_string(&data_dir).map(String::from),
-        env.get_string(&user_dir).map(String::from),
-        env.get_string(&language).map(String::from),
-    ) else {
-        return 0;
-    };
-    let created = catch_unwind(|| {
-        let (data_dir, user_dir) = (PathBuf::from(data_dir), PathBuf::from(user_dir));
-        let language = crate::options::learning_language(&language);
-        crate::assemble_translation(&data_dir, &user_dir, language).map(|engine| {
-            Handle::new(Session::new(
-                engine,
-                data_dir.join("wubi86.qj"),
-                data_dir,
-                user_dir,
-            ))
-        })
-    });
-    match created {
-        Ok(Ok(handle)) => Box::into_raw(Box::new(handle)) as jlong,
-        Ok(Err(error)) => {
-            tracing::error!(%error, "翻译用的 Engine 装配失败");
-            0
-        }
-        Err(_) => {
-            tracing::error!("翻译用的 Engine 装配时 panic");
             0
         }
     }

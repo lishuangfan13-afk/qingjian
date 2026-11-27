@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -19,7 +20,7 @@ import app.qingjian.inputmethod.settings.widget.TabBar
 import app.qingjian.inputmethod.settings.widget.Wash
 import app.qingjian.inputmethod.theme.AppColors
 
-/** App 的启动页：上面是当前 tab 的标题栏（固定）与内容（只有内容滚），底部 tab 栏切 首页 / 生词本 / 设置。 */
+/** App 的启动页：底部标签栏切换首页与设置。 */
 class MainActivity : Activity() {
     private lateinit var ui: SettingsWidgets
     private lateinit var pages: List<AppPage>
@@ -32,15 +33,17 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // 进 App 时按「外观」对一次 App 自己的深浅色：设置可能是别处改的（值没变时系统不做事）
         Settings.load(this).appearance.applyToApp(this)
         ui = SettingsWidgets(this, AppColors.of(this))
-        pages = listOf(HomePage(this, ui, ::select), VocabularyPage(this, ui), SettingsPage(this, ui))
-        tab = savedInstanceState?.getInt(KEY_TAB) ?: intent.getIntExtra(EXTRA_TAB, TAB_HOME)
+        pages = listOf(HomePage(this, ui), SettingsPage(this, ui))
+        tab = (savedInstanceState?.getInt(KEY_TAB) ?: intent.getIntExtra(EXTRA_TAB, TAB_HOME))
+            .takeIf { it in pages.indices } ?: TAB_HOME
         host = FrameLayout(this)
         tabBar = TabBar(
             this, ui,
-            listOf(Icon.HOME to R.string.tab_home, Icon.BOOK to R.string.tab_vocabulary, Icon.SETTINGS to R.string.tab_settings),
+            listOf(Icon.HOME to R.string.tab_home, Icon.SETTINGS to R.string.tab_settings),
             ::select,
         )
         val root = LinearLayout(this).apply {
@@ -84,7 +87,7 @@ class MainActivity : Activity() {
     }
 
     private fun select(index: Int) {
-        if (index == tab) return
+        if (index == tab || index !in pages.indices) return
         tab = index
         show()
     }
@@ -118,8 +121,7 @@ class MainActivity : Activity() {
 
     companion object {
         const val TAB_HOME = 0
-        const val TAB_VOCABULARY = 1
-        const val TAB_SETTINGS = 2
+        const val TAB_SETTINGS = 1
         private const val KEY_TAB = "tab"
 
         /** 从键盘的设置按钮进来时直接落在设置 tab。 */

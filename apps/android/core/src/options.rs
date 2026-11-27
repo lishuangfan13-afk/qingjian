@@ -49,7 +49,7 @@ pub struct InputOptions {
     #[serde(default = "default_phrase_chars")]
     pub auto_phrase_max_chars: usize,
 
-    /// 打开的随包领域词库（文件名不含扩展名），同 PC 的 `[dictionaries] domains`；缺省只开成语。
+    /// 打开的随包领域词库（文件名不含扩展名），同 PC 的 `[dictionaries] domains`。
     #[serde(default = "default_domains")]
     pub domains: Vec<String>,
 
@@ -92,8 +92,15 @@ pub const DEFAULT_LEARNING_LANGUAGE: &str = "en";
 /// 没选过时的繁体字形，同 PC 设置程序「输出字形」开着时的第一档。
 pub const DEFAULT_TRADITIONAL_VARIANT: TraditionalVariant = TraditionalVariant::Taiwan;
 
-/// 缺省打开的随包领域词库，同 PC 的 `[dictionaries] domains`：成语四字全拼几乎不歧义。
-pub const DEFAULT_DOMAINS: [&str; 1] = ["idioms"];
+/// 缺省打开成语与安卓版随包的五本学科词库。
+pub const DEFAULT_DOMAINS: [&str; 6] = [
+    "idioms",
+    "science-ai",
+    "science-electronics",
+    "science-physics",
+    "science-astronomy",
+    "science-biology",
+];
 
 /// 候选后面最多配几个 emoji / 颜文字 / 符号的几档（0 是不配），同 PC 设置程序。
 pub const EXTRA_COUNTS: [u8; 4] = [0, 1, 2, 3];

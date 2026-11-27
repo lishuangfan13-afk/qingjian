@@ -10,6 +10,7 @@ internal object BundledData {
     /** 解出来的目录；App 页面只读里面的小表（等级表），没解过就当没有。 */
     fun dir(context: Context) = File(context.filesDir, "data")
 
+    @Synchronized
     fun ensure(context: Context): File {
         val target = dir(context)
         val stamp = File(target, ".stamp")

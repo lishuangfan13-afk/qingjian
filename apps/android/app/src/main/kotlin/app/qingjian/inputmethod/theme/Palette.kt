@@ -27,8 +27,6 @@ class Palette(
     val gloss: Int,
     val faint: Int,
     val fresh: Int,
-    /** 云联想的词与整句（主题的 `cloud`）。 */
-    val cloud: Int,
 
     /** 键的圆角（点）；主题没写是 null，各处用自己的缺省。 */
     val keyRadius: Float?,
@@ -67,7 +65,6 @@ class Palette(
                 gloss = color("gloss"),
                 faint = color("faint"),
                 fresh = color("fresh"),
-                cloud = color("cloud"),
                 keyRadius = radius("key_radius"),
                 boardRadius = radius("radius"),
             )

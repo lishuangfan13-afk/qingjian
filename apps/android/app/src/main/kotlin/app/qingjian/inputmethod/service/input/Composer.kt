@@ -76,7 +76,7 @@ class Composer(private val engine: Engine, private val host: Host) {
     /** 网址框：标点不转全角、敲标点时原样落下字母，见 [wantsPlainPunctuation]。 */
     var plainPunctuation = false
 
-    /** 私密输入（不学习、不记统计与生词、不发云端），见 [wantsPrivacy]；引擎没装好时先记着，装好了在 [onEngineReady] 里补。 */
+    /** 私密输入框，见 [wantsPrivacy]；引擎没装好时先记着，装好了在 [onEngineReady] 里补。 */
     var privateInput = false
         set(value) {
             field = value
@@ -577,13 +577,6 @@ class Composer(private val engine: Engine, private val host: Host) {
 
     private fun apply(frame: Frame) {
         val connection = host.connection ?: return
-        // 一段组句开头：组合文字放进去之前读光标前后文，给云联想
-        val surrounding = if (engine.predicting && preedit.isEmpty() && frame.preedit.isNotEmpty()) {
-            (connection.getTextBeforeCursor(SURROUNDING_BEFORE, 0)?.toString().orEmpty()) to
-                (connection.getTextAfterCursor(SURROUNDING_AFTER, 0)?.toString().orEmpty())
-        } else {
-            null
-        }
         connection.beginBatchEdit()
         dropStalePreedit(connection)
         if (frame.replace > 0) connection.deleteSurroundingText(frame.replace, 0)
@@ -611,20 +604,6 @@ class Composer(private val engine: Engine, private val host: Host) {
         host.showSideItems(pinyinChoices)
         host.showComposition(frame.preedit, frame.candidates)
         if (frame.notice.isNotEmpty()) host.showNotice(frame.notice)
-        surrounding?.let { (before, after) -> engine.setSurrounding(before, after) }
-        handler.removeCallbacks(pollPrediction)
-        if (engine.predicting && composing) handler.postDelayed(pollPrediction, PREDICTION_POLL_MS)
-    }
-
-    /** 组句中隔一会儿取一次云联想结果；到了就插进候选重画，组句结束不再取。 */
-    private val pollPrediction: Runnable = Runnable {
-        if (!composing) return@Runnable
-        val frame = engine.pollPrediction()
-        if (frame != null && frame.preedit == preedit) {
-            candidates = frame.candidates
-            host.showComposition(frame.preedit, frame.candidates)
-        }
-        if (engine.predicting) handler.postDelayed(pollPrediction, PREDICTION_POLL_MS)
     }
 
     private fun commit(text: String) {
@@ -689,12 +668,7 @@ class Composer(private val engine: Engine, private val host: Host) {
         /** 两次点 Shift 间隔在这以内算双击（锁定大写）。 */
         const val DOUBLE_TAP_MS = 350L
 
-        /** 云联想给的光标前后文：Engine 会按观察窗口再裁（前 64、后 32）。 */
-        const val SURROUNDING_BEFORE = 64
-        const val SURROUNDING_AFTER = 32
 
-        /** 组句中取云联想结果的间隔。 */
-        const val PREDICTION_POLL_MS = 150L
 
         /** 重启输入后认输入框停在哪一版 preedit 时往回看几版：快打时在路上的改动不会更多。 */
         const val SENT_PREEDITS = 8

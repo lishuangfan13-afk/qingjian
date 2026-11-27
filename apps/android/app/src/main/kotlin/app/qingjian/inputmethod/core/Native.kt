@@ -6,19 +6,8 @@ internal object Native {
         System.loadLibrary("qingjian_android")
     }
 
-    /** 日志接到 logcat 并写进 [logDir]，见 [AppLog]。 */
-    external fun initLogging(logDir: String)
-
-    external fun setVerboseLog(on: Boolean)
-
-    /** [level]：0 错误、1 警告、2 信息、其余调试。 */
-    external fun log(level: Int, message: String)
-
-    /** 失败返回 0，原因在 logcat（标签 qingjian）。 */
+    /** 失败返回 0。 */
     external fun create(dataDir: String, userDir: String): Long
-
-    /** 「青简翻译」用的轻量句柄（只能 setCloud / translate / pollTranslation / destroy）；[language] 是学习语言代码。失败返回 0。 */
-    external fun createTranslation(dataDir: String, userDir: String, language: String): Long
 
     external fun destroy(handle: Long)
 
@@ -51,7 +40,7 @@ internal object Native {
     /** 删除键上划清掉了光标前的 [text]（壳已经删了）：帧里放一个「撤销」，选它原样放回。 */
     external fun cleared(handle: Long, text: String): String?
 
-    /** 候选条上放着上屏名字后的电话邮箱、或清空后的「撤销」：删除键、重输键先只收起它们。 */
+    /** 候选条上放着清空后的「撤销」：删除键、重输键先收起它。 */
     external fun hasOffer(handle: Long): Boolean
 
     external fun setNineKey(handle: Long, on: Boolean): String?
@@ -113,98 +102,8 @@ internal object Native {
     /** 符号 / 表情面板目录的 JSON（[{group, name, items}]），不要句柄；出错返回 null。 */
     external fun panelCatalog(): String?
 
-    /** 剪贴板操作（[request] 是 `{"op":…}` 的 JSON），回操作之后的列表 JSON（[{text, image}]）；[limit] 是最大条数。 */
-    external fun clipboard(userDir: String, request: String, limit: Int): String?
-
-    /** 没起名时的默认设备名。 */
-    external fun clipboardSyncDefaultName(userDir: String, chinese: Boolean): String?
-
-    /** 开始局域网同步（已开着就重开），成功回真。 */
-    external fun clipboardSyncStart(userDir: String, name: String, model: String, limit: Int): Boolean
-
-    external fun clipboardSyncStop()
-
-    /** 设备 id 和监听端口（JSON），注册 NSD 用。 */
-    external fun clipboardSyncInfo(): String?
-
-    external fun clipboardSyncFound(deviceId: String, name: String, model: String, address: String)
-
-    external fun clipboardSyncGone(deviceId: String)
-
-    /** 本机剪贴板内容变了，推给在线的设备。 */
-    external fun clipboardSyncChanged()
-
-    /** 等下一个同步事件（JSON），超时回 null。 */
-    external fun clipboardSyncPoll(timeoutMillis: Int): String?
-
-    /** 已配对和附近的设备（JSON）。 */
-    external fun clipboardSyncDevices(): String?
-
-    /** 设备页开了或关了。 */
-    external fun clipboardSyncWatch(watching: Boolean)
-
-    /** 显示配对码：生成一个新码。 */
-    external fun clipboardSyncBeginPairing(): String?
-
-    external fun clipboardSyncCancelPairing()
-
-    /** 输入配对码去连对方，结果走事件；地址写错回假。 */
-    external fun clipboardSyncJoin(address: String, code: String): Boolean
-
-    external fun clipboardSyncUnpair(deviceId: String)
-
-    /** 记一张复制的图片，回操作之后的列表 JSON。 */
-    external fun clipboardAddImage(userDir: String, bytes: ByteArray, extension: String, limit: Int): String?
-
-    /** 常用语操作（[request] 是 `{"op":…}` 的 JSON），回操作之后的整页 JSON（{groups, phrases}）。 */
-    external fun phrases(userDir: String, request: String): String?
-
-    /** 常用语编辑的规则（{default_group, max_code}），不要句柄。 */
-    external fun phraseRules(): String?
-
-    /** 剪贴板卡片的代码显示 JSON（{code, spans: [[起, 止, 种类]]}，UTF-16 偏移），不要句柄。 */
-    external fun codeView(text: String): String?
-
-    /** 拆词：一段文字切成可点选的小块（JSON 字符串数组）。 */
-    external fun textPieces(handle: Long, text: String): String?
-
-    /** 常用语改过之后重挂带输入码的那些。 */
-    external fun reloadPhrases(handle: Long, userDir: String)
-
-    /** 接上（[settings] 是含密钥的配置 JSON）或断开（null）云端，返回接没接上。 */
-    external fun setCloud(handle: Long, settings: String?): Boolean
-
-    /** 开（[settings] 是含密钥的配置 JSON）或关（null）释义兜底，返回开没开上。 */
-    external fun setGlossFill(handle: Long, settings: String?): Boolean
-
-    /** 这段组句的光标前后文（云联想用），组句开头交一次。 */
-    external fun setSurrounding(handle: Long, before: String, after: String)
-
-    /** 云联想结果插进候选后的一帧 JSON；没有新结果为 null。 */
-    external fun pollPrediction(handle: Long): String?
-
-    /** 快捷翻译发一条；没接云端或文字为空返回 false。 */
-    external fun translate(handle: Long, text: String): Boolean
-
-    /** 译文：null 是还没到，空串是模型没给出内容。 */
-    external fun pollTranslation(handle: Long): String?
-
-    external fun cancelTranslation(handle: Long)
-
-    /** 上屏记不记进输入统计；工具框（快捷翻译、常用语编辑）开着时关。 */
-    external fun setMetered(handle: Long, metered: Boolean)
-
-    /** 私密输入：应用声明不要学习的输入框里不学习、不记统计与生词、不发云端。 */
+    /** 私密输入：应用声明为私密的输入框。 */
     external fun setPrivate(handle: Long, private: Boolean)
-
-    /**
-     * 通讯录（`[{"name":…,"details":[…]}]`，空数组即关掉）：名字并进候选，[details] 是上屏名字后给不给电话、邮箱。
-     * 返回收进来的名字数，出错 -1。
-     */
-    external fun setContacts(handle: Long, contacts: String, details: Boolean): Int
-
-    /** 测试连接，阻塞到有结果（请求自带超时），只能在后台线程调；回 `{ok, message}`。 */
-    external fun cloudTest(settings: String): String?
 
     /** 键盘设置页的选项清单与缺省值（{fuzzy, learning_languages, traditional_variants, …}），不要句柄。 */
     external fun settingChoices(): String?
@@ -224,52 +123,10 @@ internal object Native {
     /** 一个 emoji 的五档肤色（JSON 数组）；不能接肤色是空数组，出错返回 null。 */
     external fun skinTones(text: String): String?
 
-    /** 「符号」或「表情」组的「常用」该显示的条目（JSON 数组），用过的在前；出错返回 null。 */
-    external fun panelCommon(userDir: String, group: String): String?
-
-    /** 面板里点了一格，记一次使用（[userDir] 里的 panel-usage.tsv）。 */
-    external fun recordPanelUse(userDir: String, item: String)
-
-    /** 输入统计（今天、近 7 天、累计）的 JSON，读 [userDir] 里的统计文件；出错返回 null。 */
-    external fun usageStats(userDir: String): String?
-
-    /** 统计详情页的 JSON（[language] 是学习语言的代码，等级表在 [dataDir]）；出错返回 null。 */
-    external fun statsDetail(dataDir: String, userDir: String, language: String): String?
-
-    /** 生词本：按 [request]（`{language, filter, level, change}` 的 JSON）先改再列，回汇总与筛出的词条；出错返回 null。 */
-    external fun vocabulary(dataDir: String, userDir: String, request: String): String?
-
-    /** 导出数据要打包的文件（JSON：[{name, path}]）；出错返回 null。 */
-    external fun learningFiles(userDir: String): String?
-
-    /** 删掉输入习惯（[habits]）与生词本（[vocabulary]）的文件，回删掉几个，出错 -1。调之前要先卸下开着的引擎。 */
-    external fun clearLearning(userDir: String, habits: Boolean, vocabulary: Boolean): Int
-
     /** 词库页：按 [request]（`{import}` 或 `{remove}` 的 JSON，都不带只列）先导入或删除再列，回领域词库、导入的词库与一句结果；出错返回 null。 */
     external fun dictionaries(dataDir: String, userDir: String, request: String): String?
 
-    /** 识别出的一段文字上屏（Core 转繁体、记历史与统计），回一帧。 */
+    /** 识别出的一段文字上屏（Core 按设置转繁体），回一帧。 */
     external fun commitVoice(handle: Long, text: String): String?
 
-    /** 按「语音识别」设置换识别方（[settings] 为 null 是没配）。 */
-    external fun setVoice(handle: Long, settings: String?)
-
-    /** 「语音识别」页的测试连接，阻塞到有结果，只能在后台线程调；回 `{ok, message}`。 */
-    external fun voiceTest(settings: String): String?
-
-    /** Rust 侧的识别方（云端、离线模型）能不能用。 */
-    external fun voiceAvailable(handle: Long): Boolean
-
-    /** Rust 侧识别开始一段；之后交的录音是 [sampleRate] 的单声道 16 位 PCM。 */
-    external fun voiceStart(handle: Long, sampleRate: Int)
-
-    external fun voiceFeed(handle: Long, samples: ShortArray)
-
-    /** 说完了，等最终结果。 */
-    external fun voiceFinish(handle: Long)
-
-    external fun voiceCancel(handle: Long)
-
-    /** 识别的一件事（`{kind, text}`，kind 是 partial / final / error）；没有为 null。 */
-    external fun pollVoice(handle: Long): String?
 }

@@ -45,7 +45,6 @@ class CandidateGrid(
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wordSp = WORD_SP * textScale
     private val glossSp = GLOSS_SP * textScale
-    private val cloudDp = CLOUD_DP * textScale
 
     fun show(preedit: String, candidates: List<Candidate>, singleChars: Boolean) {
         this.preedit = preedit
@@ -89,7 +88,7 @@ class CandidateGrid(
         }
         for (candidate in candidates) {
             val gloss = candidate.senses.firstOrNull()?.let(::glossText).orEmpty()
-            val word = ink.measure(candidate.text, wordSp) + if (candidate.cloud) ink.dp(cloudDp + CLOUD_GAP_DP) else 0f
+            val word = ink.measure(candidate.text, wordSp)
             val natural = maxOf(word, ink.measure(gloss, glossSp)) + ink.dp(PAD_DP * 2)
             val w = natural.coerceIn(minWidth, rowWidth)
             if (used + w > rowWidth) finishRow()
@@ -144,18 +143,10 @@ class CandidateGrid(
             val maxWidth = cell.width() - ink.dp(PAD_DP)
             val wordColor = when {
                 index == 0 -> palette.brand
-                candidate.cloud -> palette.cloud
                 else -> palette.text
             }
             val wordY = if (gloss == null) cell.centerY() else cell.centerY() - ink.dp(8f * textScale)
-            // 云端候选：词前带小云朵，词与云朵一起居中
-            val cloudWidth = if (candidate.cloud) ink.dp(cloudDp + CLOUD_GAP_DP) else 0f
-            val wordX = cell.centerX() + cloudWidth / 2
-            ink.text(canvas, candidate.text, wordSp, wordColor, wordX, wordY, maxWidth = maxWidth - cloudWidth)
-            if (candidate.cloud) {
-                val shown = minOf(ink.measure(candidate.text, wordSp), maxWidth - cloudWidth)
-                ink.icon(canvas, Icon.CLOUD, wordX - shown / 2 - cloudWidth + ink.dp(cloudDp) / 2, wordY, cloudDp, palette.cloud)
-            }
+            ink.text(canvas, candidate.text, wordSp, wordColor, cell.centerX(), wordY, maxWidth = maxWidth)
             if (gloss != null) {
                 ink.text(
                     canvas, glossText(gloss), glossSp, if (gloss.fresh) palette.fresh else palette.gloss,
@@ -216,8 +207,6 @@ class CandidateGrid(
         const val ROW_DP = 58f
         const val PAD_DP = 14f
         const val WORD_SP = 19f
-        const val CLOUD_DP = 16f
-        const val CLOUD_GAP_DP = 4f
         const val GLOSS_SP = 11f
         const val HEADER_SP = 16f
 

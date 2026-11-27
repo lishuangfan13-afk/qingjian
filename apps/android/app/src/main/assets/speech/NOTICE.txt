@@ -1,0 +1,9 @@
+Offline speech recognition
+
+X-ASR (160 ms, zh/en, INT8, punctuation), Apache License 2.0
+https://github.com/zyl168/X-ASR-sherpa
+
+sherpa-onnx 2.0.3, Apache License 2.0
+https://github.com/k2-fsa/sherpa-onnx
+
+The Apache License is provided in LICENSE-APACHE-2.0.txt.

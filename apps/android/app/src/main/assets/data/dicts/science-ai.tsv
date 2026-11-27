@@ -1,0 +1,71 @@
+# 青简领域词库：人工智能
+人工智能	ren gong zhi neng	950
+机器学习	ji qi xue xi	920
+深度学习	shen du xue xi	900
+生成式人工智能	sheng cheng shi ren gong zhi neng	700
+大语言模型	da yu yan mo xing	900
+自然语言处理	zi ran yu yan chu li	830
+计算机视觉	ji suan ji shi jue	820
+神经网络	shen jing wang luo	870
+卷积神经网络	juan ji shen jing wang luo	760
+循环神经网络	xun huan shen jing wang luo	640
+强化学习	qiang hua xue xi	850
+监督学习	jian du xue xi	780
+无监督学习	wu jian du xue xi	745
+自监督学习	zi jian du xue xi	755
+迁移学习	qian yi xue xi	740
+联邦学习	lian bang xue xi	640
+表征学习	biao zheng xue xi	610
+多模态模型	duo mo tai mo xing	780
+多模态融合	duo mo tai rong he	660
+注意力机制	zhu yi li ji zhi	820
+自注意力	zi zhu yi li	690
+多头注意力	duo tou zhu yi li	690
+位置编码	wei zhi bian ma	710
+词嵌入	ci qian ru	650
+向量嵌入	xiang liang qian ru	700
+词元	ci yuan	620
+分词器	fen ci qi	740
+检索增强生成	jian suo zeng qiang sheng cheng	830
+语义检索	yu yi jian suo	680
+向量数据库	xiang liang shu ju ku	750
+提示词	ti shi ci	850
+提示工程	ti shi gong cheng	700
+上下文窗口	shang xia wen chuang kou	780
+推理延迟	tui li yan chi	670
+端侧推理	duan ce tui li	760
+模型量化	mo xing liang hua	800
+知识蒸馏	zhi shi zheng liu	725
+模型剪枝	mo xing jian zhi	650
+模型微调	mo xing wei tiao	800
+低秩适配	di zhi shi pei	675
+混合专家模型	hun he zhuan jia mo xing	720
+扩散模型	kuo san mo xing	750
+自回归模型	zi hui gui mo xing	710
+过拟合	guo ni he	820
+欠拟合	qian ni he	730
+梯度下降	ti du xia jiang	810
+梯度消失	ti du xiao shi	700
+梯度爆炸	ti du bao zha	700
+反向传播	fan xiang chuan bo	790
+损失函数	sun shi han shu	820
+学习率	xue xi lv	805
+交叉熵	jiao cha shang	780
+正则化	zheng ze hua	790
+批归一化	pi gui yi hua	640
+层归一化	ceng gui yi hua	685
+激活函数	ji huo han shu	750
+训练集	xun lian ji	780
+验证集	yan zheng ji	760
+测试集	ce shi ji	780
+消融实验	xiao rong shi yan	720
+模型幻觉	mo xing huan jue	740
+语音活动检测	yu yin huo dong jian ce	680
+自动语音识别	zi dong yu yin shi bie	750
+字错误率	zi cuo wu lv	640
+词错误率	ci cuo wu lv	650
+流式推理	liu shi tui li	710
+解码器	jie ma qi	780
+预训练	yu xun lian	810
+智能体	zhi neng ti	850
+世界模型	shi jie mo xing	745

@@ -170,14 +170,14 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 ## 语音输入
 
-设计见 [design/voice-and-swipe.md](../design/voice-and-swipe.md)。现在的识别方是 Rust 侧的火山引擎豆包流式识别（`crates/qingjian-voice`）；「语音识别」页没配好时退回占位的 `UnavailableRecognizer`，三处入口都在工具栏的位置放一行可点的提示（`CandidateBarView.showNotice`，5 秒或出候选后收起），点了进设置页；快捷翻译没配云端同样。原来只弹 toast，一闪就过、也没有去设置的路，用户反馈像点了没反应。
+离线版使用 X-ASR Zipformer 中英流式识别（160 毫秒音频块、INT8、含标点），通过 sherpa-onnx 的 Android AAR 在手机 CPU 上运行。构建任务按固定 SHA-256 校验运行库与权重，模型由运行库直接从 APK 读取。语音输入不需要账号、服务密钥或网络。
 
 - 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒与全面屏底栏语音键是点按进。
-- 识别方式是 `VoiceRecognizer`（是否可用、要不要录音权限、开始、说完、取消，回调中间结果、最终结果、出错、音量）。现有 Rust 侧识别方 `EngineRecognizer`：`AudioRecord`（`VOICE_RECOGNITION` 源）录 16 kHz 单声道，每 100 ms 一截经 `Native.voiceFeed` 交 Rust、每 100 ms `pollVoice` 取结果；`voiceAvailable` 为真（配好了）时 `VoiceInput` 才选它。收尾（说完、出错、取消）一律在 `stop()` 里停录音线程，出错时也得停，不然麦克风一直开着。以后可加系统 `SpeechRecognizer`、切到系统语音输入法。
+- `OfflineRecognizer` 用 `AudioRecord`（`VOICE_RECOGNITION`）采集 16 kHz 单声道，每 50 毫秒一段，识别线程边读边出文字。两条线程之间用有界内存队列，模型冷载入期间也先采集音频。每段录音单独开一条识别流，完成或撤回时释放流，收起键盘或切换输入框时取消本段。不会把 PCM、候选或结果写到文件。
 - 中间结果用 `setComposingText` 放进输入框（走 `Composer.Host.connection`，快捷翻译、常用语编辑条开着时进编辑条）；最终结果经 `Session::commit_voice` → `Engine::commit_voice` 上屏，替换编辑中的那段。开始前组句先落下（同回车）。
 - `VoicePanel`（`PanelKind.VOICE`）由 `InputPanel.openVoice` 盖上，不经 `openPanel`；返回键、换输入框、收起键盘、键盘重建都取消这一段。两块弧是面板下方一个大圆（半径 = 面板宽）顶上离正上方 4°–28° 的两段，按着空格时 `KeyboardView` 把手指的屏幕坐标交 `VoicePanel.track` 判落在哪块（判定比画出来的宽一些），松手时按它撤回、上屏并执行动作或只上屏。右块写 `enterLabel`（快捷翻译条开着时用它的），执行动作走 `sendDefaultEditorAction`；多行框写「完成」。
 - 录音权限：`MicrophonePermissionActivity` 透明窗口代为 `requestPermissions`（自己的任务、不进最近任务，免得把 App 带到前台），结果回调给入口，给了直接开始。拒绝了入口提示没有权限。
-- 配置：「我的 → 语音识别」（`VoiceSettingsActivity`）与键盘设置里的云端大模型分开，存在 `voice` 那份 prefs（`VoiceConfig`：服务、资源 ID、密钥密文）；密钥同样经 `SecretStore.seal` 用 Keystore 那把钥匙加密。服务监听这份 prefs，`Engine.setVoice` 交 `{provider, api_key, resource_id}` 的 JSON 给 `Session::set_voice`（同一份不重交），「测试连接」走 `Native.voiceTest`（识别半秒静音，阻塞，后台线程调）。
+- 录音只在普通文本编辑器内响应。授权界面返回后再次检查编辑器和录音请求状态，避免录音被投递到另一个应用的输入框。
 
 ## 滑行输入
 
@@ -190,4 +190,4 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 ## 还没做
 
-本机离线语音识别、神经重排、用户主题（PC 主题目录里自己写的主题）。
+神经重排、用户主题（PC 主题目录里自己写的主题）。

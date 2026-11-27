@@ -41,7 +41,6 @@ fn rows(
                 row.diff = candidate.diff.clone();
             }
             row.index.clear();
-            row.cloud = candidate.cloud;
             if let Some(sense) = candidate.senses.first() {
                 let pos = sense.pos.map(|pos| format!("{pos} ")).unwrap_or_default();
                 let room = room - measure(&pos, size);

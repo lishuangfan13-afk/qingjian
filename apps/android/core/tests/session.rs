@@ -1,7 +1,7 @@
 //! 会话层端到端：样例词库上走一遍 敲键 → 选词 → 上屏。
 use std::path::Path;
 
-use qingjian_android::{Frame, InputOptions, Session};
+use qingjian_android::{Frame, InputOptions, Session, assemble};
 use qingjian_core::{Engine, Language};
 use qingjian_dictionary::Dictionary;
 use qingjian_translate::Glossary;
@@ -26,6 +26,28 @@ fn type_keys(session: &mut Session, keys: &str) {
     for c in keys.chars() {
         session.push(c);
     }
+}
+
+#[test]
+fn typing_and_voice_do_not_create_user_history() {
+    let user_dir = std::env::temp_dir().join(format!("qingjian-offline-{}", std::process::id()));
+    let engine = assemble(&sample(""), &user_dir).unwrap();
+    {
+        let mut session = Session::new(engine, sample("wubi86.tsv"), sample(""), user_dir.clone());
+        let legacy_options = serde_json::from_str(
+            r#"{"full_width_punctuation":true,"english_in_chinese":true,"chinese_first":false,"learning":true}"#,
+        )
+        .unwrap();
+        session.set_options(&legacy_options);
+        type_keys(&mut session, "nihao");
+        assert_eq!(session.select(0).commit, "你好");
+        assert_eq!(session.commit_voice("你好").commit, "你好");
+        session.reset();
+    }
+    assert!(
+        !user_dir.exists(),
+        "typing must not create a history directory"
+    );
 }
 
 #[test]
@@ -177,19 +199,6 @@ fn learning_language_off_drops_translations() {
     let frame = session.set_options(&options("en"));
     let kaifa = frame.candidates.iter().find(|c| c.text == "开发").unwrap();
     assert!(!kaifa.senses.is_empty());
-}
-
-#[test]
-fn translation_engine_loads_without_learning_data_and_needs_cloud() {
-    let user_dir =
-        std::env::temp_dir().join(format!("qingjian-translation-{}", std::process::id()));
-    let engine =
-        qingjian_android::assemble_translation(&sample(""), &user_dir, Some(Language::English))
-            .unwrap();
-    assert_eq!(engine.learning_language(), Language::English);
-    let mut session = Session::new(engine, sample("wubi86.tsv"), sample(""), user_dir);
-    // 没接云端时不发
-    assert!(!session.translate("hello"));
 }
 
 fn select_text(session: &mut Session, frame: &Frame, text: &str) -> Frame {

@@ -7,6 +7,8 @@ plugins {
 val repoRoot = rootDir.resolve("../..").canonicalFile
 val nativeLibs = layout.buildDirectory.dir("native/jniLibs")
 val bundledAssets = layout.buildDirectory.dir("bundled/assets")
+val offlineSpeech = layout.buildDirectory.dir("offline-speech")
+val sherpaArchive = offlineSpeech.map { it.file("sherpa-onnx.aar") }
 
 // 版本号取 core/Cargo.toml；versionCode = 主*10000 + 次*100 + 修订，-dev 与正式版同号
 val appVersion = rootDir.resolve("core/Cargo.toml").readLines()
@@ -24,7 +26,7 @@ android {
     ndkVersion = "29.0.13599879"
 
     defaultConfig {
-        applicationId = "app.qingjian.inputmethod"
+        applicationId = "app.qingjian.inputmethod.offline"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -69,8 +71,27 @@ android {
     sourceSets["main"].apply {
         jniLibs.srcDir(nativeLibs)
         assets.srcDir(bundledAssets)
+        assets.srcDir(offlineSpeech.map { it.dir("assets") })
     }
     if (project.hasProperty("sideBySide")) sourceSets["debug"].res.srcDir("src/sideBySide/res")
+}
+
+// 语音模型与运行库在构建时校验并装包；输入法运行时直接从 APK 读模型。
+val stageOfflineSpeech by tasks.registering(Exec::class) {
+    val script = rootDir.resolve("scripts/prepare-offline-speech.py")
+    inputs.file(script)
+    outputs.dir(offlineSpeech)
+    val python = providers.environmentVariable("QINGJIAN_PYTHON").orElse(
+        if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3",
+    )
+    commandLine(
+        python.get(), script.absolutePath,
+        repoRoot.resolve("target/android-asr").absolutePath, offlineSpeech.get().asFile.absolutePath,
+    )
+}
+
+dependencies {
+    implementation(files(sherpaArchive).builtBy(stageOfflineSpeech))
 }
 
 kotlin {
@@ -119,5 +140,5 @@ val stageData by tasks.registering(Sync::class) {
 }
 
 tasks.named("preBuild") {
-    dependsOn(cargoNdk, stageData)
+    dependsOn(cargoNdk, stageData, stageOfflineSpeech)
 }

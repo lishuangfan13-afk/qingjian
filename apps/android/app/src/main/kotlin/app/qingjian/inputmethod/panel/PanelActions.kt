@@ -1,6 +1,5 @@
 package app.qingjian.inputmethod.panel
 
-import app.qingjian.inputmethod.core.store.PhraseItem
 import app.qingjian.inputmethod.settings.Settings
 
 /** 面板里能做的事，由输入法服务实现。 */
@@ -51,41 +50,5 @@ interface PanelActions {
     /** 就地改一个选项设置（[Settings] 里的键，值是选项的名字）。 */
     fun setChoice(key: String, value: String)
 
-    /** 剪贴板里点了一张图（图片文件路径）：发进输入框，输入框不收图片就放回系统剪贴板。 */
-    fun commitImage(path: String)
-
-    /** 剪贴板里点了「拆词」。 */
-    fun openPieces(text: String)
-
-    /** 拆词：按引擎的语言模型切成小块。 */
-    fun textPieces(text: String): List<String>
-
-    /** 编辑常用语：[phrase] 为 null 是新加一条，放进 [group]。 */
-    fun editPhrase(phrase: PhraseItem?, group: String)
-
-    /** 剪贴板第 [index] 条（文字 [text]）的「编辑」：开编辑框，完成后改掉这条、挪到最前，回剪贴板页。 */
-    fun editClip(index: Int, text: String)
-
-    /** 常用语改过：带输入码的重新挂进候选。 */
-    fun phrasesChanged()
-
-    /** 拆词选着的字放进输入框，处在编辑中（组合文字，带下划线）；空串收掉。 */
-    fun composeText(text: String)
-
-    /** 拆词确认：编辑中的字定下来上屏。 */
-    fun finishComposeText()
-
-    /** 放进系统剪贴板（拆词的「复制」）。 */
-    fun copyToClipboard(text: String)
-
     fun toast(message: String)
-
-    /** 剪贴板最多存多少条（设置里的）。 */
-    val clipboardLimit: Int
-
-    /** 当前应用勾没勾游戏键盘；没有可勾的应用（青简自己的输入框）是 null，功能面板就不放这一格。 */
-    val gameKeyboard: Boolean?
-
-    /** 功能面板的「游戏键盘」：给当前应用开或关。 */
-    fun toggleGameKeyboard()
 }

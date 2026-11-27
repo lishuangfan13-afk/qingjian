@@ -1,13 +1,11 @@
 //! 交给 Kotlin 壳的一帧。
 mod candidate;
 mod sense;
-mod voice;
 
 use serde::Serialize;
 
 pub use self::candidate::FrameCandidate;
 pub use self::sense::FrameSense;
-pub use self::voice::VoiceEvent;
 
 /// 一次操作之后壳要做的事：先上屏 `commit`，再按 `preedit` / `candidates` 重画。JSON 过 JNI。
 #[derive(Debug, Serialize)]

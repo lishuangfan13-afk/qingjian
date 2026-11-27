@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_microphone_failed">无法打开麦克风</string>
+    <string name="voice_local_model_failed">本地语音模型暂时不可用</string>
+    <string name="voice_local_busy">语音识别来不及处理，请重试</string>
+</resources>

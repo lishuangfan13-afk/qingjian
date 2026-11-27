@@ -2,7 +2,6 @@ package app.qingjian.inputmethod.voice
 
 import android.content.Context
 import app.qingjian.inputmethod.R
-import app.qingjian.inputmethod.core.Engine
 import app.qingjian.inputmethod.panel.VoicePanel
 
 /**
@@ -10,7 +9,7 @@ import app.qingjian.inputmethod.panel.VoicePanel
  * 挑识别方式、查录音权限、开关语音面板；听出来的字边说边以编辑中的文字放进输入框，说完经 Core 落定。
  * 识别本身在 [VoiceRecognizer] 的实现里。
  */
-class VoiceInput(private val context: Context, private val engine: Engine, private val host: Host) :
+class VoiceInput(private val context: Context, private val host: Host) :
     VoiceRecognizer.Listener, VoicePanel.Actions {
     interface Host {
         /** 盖上语音面板，点它的各块接回 [actions]；键盘没建起来时为 null。 */
@@ -34,36 +33,35 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
 
         fun toast(message: String)
 
-        /** 还没选识别服务：提示去「语音识别」页配。 */
-        fun voiceNeedsSetup()
+        /** 录音请求获批后，也要重新检查编辑器仍然可用。 */
+        fun canStartVoice(): Boolean
     }
 
     /** 最终结果上屏之后还要做的事。 */
     private enum class After { NOTHING, ACTION, HIDE }
 
     private var recognizer: VoiceRecognizer? = null
+    private val localRecognizer = OfflineRecognizer(context)
     private var panel: VoicePanel? = null
     private var after = After.NOTHING
+    private var permissionRequest = 0L
 
     val active: Boolean get() = recognizer != null
-
-    /** 「语音识别」配好了就用 Rust 侧的识别方，否则是 [UnavailableRecognizer]。 */
-    private fun pick(): VoiceRecognizer = when {
-        engine.voiceAvailable -> EngineRecognizer(engine)
-        else -> UnavailableRecognizer
-    }
 
     /** 开始说话；[holding] 是按着空格说。返回开没开起来：不能用、要先申请权限都是 false。 */
     fun start(holding: Boolean): Boolean {
         if (active) return true
-        val picked = pick()
+        if (!host.canStartVoice()) return false
+        val picked = localRecognizer
         if (!picked.available) {
-            host.voiceNeedsSetup()
+            host.toast(context.getString(R.string.voice_local_model_failed))
             return false
         }
         if (picked.needsMicrophone && !MicrophonePermissionActivity.granted(context)) {
             // 弹系统的权限框；给了就直接开始（按着空格的那次手指早抬起了，按点按算）
+            val request = ++permissionRequest
             MicrophonePermissionActivity.request(context) { granted ->
+                if (request != permissionRequest) return@request
                 if (granted) start(holding = false) else host.toast(context.getString(R.string.voice_no_permission))
             }
             return false
@@ -106,14 +104,22 @@ class VoiceInput(private val context: Context, private val engine: Engine, priva
 
     /** 不要这一段（撤回、返回键、换输入框、收起键盘）：编辑中的字撤掉。 */
     override fun onCancel() {
+        cancel()
+    }
+
+    /** 换输入框时旧的编辑连接已失效，只撤掉识别，不动新输入框。 */
+    fun cancel(clearComposition: Boolean = true) {
+        permissionRequest++
         val recognizer = recognizer ?: return
         recognizer.cancel()
-        host.composeVoice("")
+        if (clearComposition) host.composeVoice("")
         end()
     }
 
-    /** 外面要停（返回键、换输入框、键盘重建）：同撤回。 */
-    fun cancel() = onCancel()
+    fun close() {
+        cancel(clearComposition = false)
+        localRecognizer.close()
+    }
 
     override fun onPartial(text: String) {
         if (active) host.composeVoice(text)
