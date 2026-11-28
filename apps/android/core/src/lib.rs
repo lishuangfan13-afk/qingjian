@@ -12,6 +12,7 @@ mod options;
 mod session;
 mod store;
 mod strip;
+mod voice_correction;
 
 pub use assembly::assemble;
 pub use error::AndroidError;

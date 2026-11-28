@@ -2,6 +2,8 @@ package app.qingjian.inputmethod.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.view.Window
+import android.view.WindowManager
 import app.qingjian.inputmethod.core.InputOptions
 import app.qingjian.inputmethod.core.store.SettingChoices
 import app.qingjian.inputmethod.keyboard.HapticStrength
@@ -82,6 +84,7 @@ data class Settings(
         const val KEY_BOTTOM_LEFT = "bottom_left"
         const val KEY_BOTTOM_RIGHT = "bottom_right"
         const val KEY_HAPTIC = "haptic"
+        const val KEY_ALLOW_SCREENSHOTS = "allow_screenshots"
         const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_POPUP = "key_popup"
         const val KEY_KEY_TEXT_SIZE = "key_text_size"
@@ -137,6 +140,12 @@ data class Settings(
 
         fun preferences(context: Context): SharedPreferences =
             context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+        fun applyScreenshotPolicy(context: Context, window: Window?, privateInput: Boolean = false) {
+            val secure = privateInput || !preferences(context).getBoolean(KEY_ALLOW_SCREENSHOTS, false)
+            val flag = WindowManager.LayoutParams.FLAG_SECURE
+            window?.setFlags(if (secure) flag else 0, flag)
+        }
 
         /** 学习语言的代码（`en`…，`off` 不显示译词）；App 的生词本与统计页也按它。 */
         fun learningLanguage(context: Context): String =

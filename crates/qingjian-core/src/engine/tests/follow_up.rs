@@ -16,6 +16,7 @@ impl LanguageModel for FollowModel {
         let words: &[&str] = match previous {
             "开发" => &["，", "了", "开发区管委会", "者"],
             "了" => &["吧"],
+            "开发了" => &["功能", "吧"],
             _ => &[],
         };
         words.iter().take(limit).map(|w| (*w).to_owned()).collect()
@@ -60,7 +61,7 @@ fn committing_a_follow_up_moves_the_context_on() {
     let mut engine = follow_engine();
     commit_first(&mut engine, "kaifa");
     assert_eq!(engine.commit_follow_up("了"), "了");
-    assert_eq!(engine.follow_ups(8), ["吧"]);
+    assert_eq!(engine.follow_ups(8), ["功能", "吧"]);
     // 联想词照常记转移：下次「开发」后面「了」排第一
     commit_first(&mut engine, "kaifa");
     assert_eq!(engine.follow_ups(8)[0], "了");
@@ -73,5 +74,5 @@ fn follow_ups_follow_traditional_output() {
     assert_eq!(commit_first(&mut engine, "kaifa"), "開發");
     assert_eq!(engine.follow_ups(8), ["了", "者"]);
     assert_eq!(engine.commit_follow_up("了"), "了");
-    assert_eq!(engine.follow_ups(8), ["吧"]);
+    assert_eq!(engine.follow_ups(8), ["功能", "吧"]);
 }

@@ -129,4 +129,9 @@ internal object Native {
     /** 识别出的一段文字上屏（Core 按设置转繁体），回一帧。 */
     external fun commitVoice(handle: Long, text: String): String?
 
+    /** 语音模型的独立句柄，只在识别线程创建、使用和销毁。 */
+    external fun createVoiceCorrector(dataDir: String): Long
+    external fun correctVoice(handle: Long, text: String): String?
+    external fun destroyVoiceCorrector(handle: Long)
+
 }

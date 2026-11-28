@@ -3898,13 +3898,14 @@ checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
 
 [[package]]
 name = "qingjian-android"
-version = "0.3.6-dev"
+version = "0.3.7-dev"
 dependencies = [
  "bamboo-slip-i18n",
  "jni 0.21.1",
  "qingjian-core",
  "qingjian-dictionary",
  "qingjian-lm",
+ "qingjian-neural",
  "qingjian-render",
  "qingjian-translate",
  "serde",

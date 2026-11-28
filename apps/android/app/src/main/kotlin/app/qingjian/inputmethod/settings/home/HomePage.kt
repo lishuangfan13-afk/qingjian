@@ -58,6 +58,10 @@ class HomePage(
                 gravity = Gravity.CENTER
                 setLineSpacing(0f, 1.3f)
             })
+            addView(ui.text(activity.getString(R.string.project_credit), 13f, colors.secondary).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, ui.dp(12), 0, 0)
+            })
         },
     )
 

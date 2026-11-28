@@ -351,7 +351,7 @@ class CatalogPanel(
     /** 长按：弹出这一格的气泡，能接肤色的 emoji 排出五档，滑到哪个抬手上屏哪个。 */
     override fun onHold(x: Float, y: Float, rawX: Float) {
         val item = pressed ?: return
-        Haptics.hold(context)
+        Haptics.hold(this)
         holdRawX = rawX
         tracking = false
         choices = listOf(item) + if (symbols) emptyList() else Catalog.skinTones(item)

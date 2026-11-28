@@ -113,6 +113,20 @@ impl CharScorer {
     /// 教师强制计算 `log P(候选 | 完整拼音)`，只累加候选字符，不计 EOS。
     /// 与字级重排使用相同的求和口径；超长输入报错，不截断用户拼音。
     pub fn score_p2c(&self, keys: &str, texts: &[&str]) -> Result<Vec<f64>, NeuralError> {
+        self.score_p2c_inner(keys, texts, true)
+    }
+
+    /// 单次语音输入的拼音前缀只用于当前评分。
+    pub fn score_p2c_once(&self, keys: &str, texts: &[&str]) -> Result<Vec<f64>, NeuralError> {
+        self.score_p2c_inner(keys, texts, false)
+    }
+
+    fn score_p2c_inner(
+        &self,
+        keys: &str,
+        texts: &[&str],
+        cached: bool,
+    ) -> Result<Vec<f64>, NeuralError> {
         let sep = self.vocab.sep().ok_or(NeuralError::Corrupt(
             "Hanzhang Tongbian model requires a <sep> token in its vocabulary",
         ))?;
@@ -140,17 +154,21 @@ impl CharScorer {
         }
         let idx = Tensor::from_vec(flat, (batch, width), self.model.device())?;
         let targets = Tensor::from_vec(targets, (batch, width, 1), self.model.device())?;
-        let mut guard = self
-            .cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if guard.as_ref().is_none_or(|(ids, _)| ids != &head) {
+        let lp = if cached {
+            let mut guard = self
+                .cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if guard.as_ref().is_none_or(|(ids, _)| ids != &head) {
+                let cache = self.model.prefix_cache(&head)?;
+                *guard = Some((head, cache));
+            }
+            let (_, cache) = guard.as_ref().expect("filled above");
+            self.model.log_probs_after(cache, &idx)?
+        } else {
             let cache = self.model.prefix_cache(&head)?;
-            *guard = Some((head, cache));
-        }
-        let (_, cache) = guard.as_ref().expect("filled above");
-        let lp = self.model.log_probs_after(cache, &idx)?;
-        drop(guard);
+            self.model.log_probs_after(&cache, &idx)?
+        };
         let picked = lp.gather(&targets, 2)?.squeeze(2)?.to_vec2::<f32>()?;
         Ok(tails
             .iter()

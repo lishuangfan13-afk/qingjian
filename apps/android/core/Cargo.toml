@@ -1,7 +1,7 @@
 [package]
 name = "qingjian-android"
 description = "Android 输入法的 Rust 侧：Engine 装配 + JNI 接口，编成 libqingjian_android.so"
-version = "0.3.6-dev"
+version = "0.3.7-dev"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -16,6 +16,7 @@ jni = "0.21"
 qingjian-core.workspace = true
 qingjian-dictionary.workspace = true
 qingjian-lm.workspace = true
+qingjian-neural.workspace = true
 qingjian-render.workspace = true
 qingjian-translate.workspace = true
 serde.workspace = true

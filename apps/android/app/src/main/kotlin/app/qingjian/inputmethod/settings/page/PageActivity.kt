@@ -25,6 +25,7 @@ abstract class PageActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Settings.applyScreenshotPolicy(this, window)
         ui = SettingsWidgets(this, AppColors.of(this))
         rebuild()
     }

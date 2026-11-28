@@ -247,7 +247,7 @@ class CandidateBarView(
         val caret = strip.caretNear(x)
         if (caret < 0 || caret == dragCaret) return
         dragCaret = caret
-        Haptics.tap(context)
+        Haptics.tap(this)
         listener.onMoveCaret(caret)
     }
 
@@ -294,7 +294,7 @@ class CandidateBarView(
         if (senses.isEmpty() && !candidate.forgettable) return
         popupIndex = index
         repaint()
-        Haptics.hold(context)
+        Haptics.hold(this)
         val items = senses.map { sense ->
             ChoicePopup.Item(sense.text, listOfNotNull(sense.pos, sense.reading).joinToString(" "), sense.fresh)
         } + if (candidate.forgettable) listOf(ChoicePopup.Item(context.getString(R.string.candidate_forget), context.getString(R.string.candidate_forget_note))) else emptyList()

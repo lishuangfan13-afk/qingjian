@@ -6,35 +6,53 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
+import android.view.View
 import app.qingjian.inputmethod.settings.Settings
 
 /**
- * 按键震动。直接调振动器（要 `VIBRATE` 权限），不用 `View.performHapticFeedback`：
- * 后者跟着系统的「触感反馈」走，系统那边关着（不少机型缺省关，振动会被记成 ignored_for_settings）设置里开了也不震。
- * 震不震只看键盘设置的「按键震动」，轻重看「震动强度」（[HapticStrength]）。
+ * 标准档优先用系统为键盘调校的短脉冲。长按确认与光标步进各有自己的反馈。
  */
 object Haptics {
-    private const val TAP_MS = 12L
-    private const val HOLD_MS = 25L
+    private const val TAP_MS = 9L
+    private const val HOLD_MS = 15L
 
     /** 「轻」在不支持合成振动的机器上退回的短震：时长与振幅（1–255）。 */
-    private const val LIGHT_MS = 8L
-    private const val LIGHT_AMPLITUDE = 60
+    private const val LIGHT_MS = 6L
+    private const val LIGHT_AMPLITUDE = 52
 
     /** 「轻」用合成振动的 tick 原语，按这个比例缩小。 */
-    private const val LIGHT_SCALE = 0.5f
+    private const val LIGHT_SCALE = 0.42f
 
-    fun tap(context: Context) = vibrate(context, hold = false)
+    fun tap(view: View) = vibrate(view, hold = false)
 
     /** 长按弹出气泡、进挪光标这类，比敲键重一点。 */
-    fun hold(context: Context) = vibrate(context, hold = true)
+    fun hold(view: View) = vibrate(view, hold = true)
 
-    private fun vibrate(context: Context, hold: Boolean) {
+    fun step(view: View) {
+        if (!Settings.preferences(view.context).getBoolean(Settings.KEY_HAPTIC, true)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_FREQUENT_TICK)
+        } else {
+            val vibrator = vibrator(view.context)?.takeIf { it.hasVibrator() } ?: return
+            dispatch(vibrator, lightEffect(vibrator, hold = false))
+        }
+    }
+
+    private fun vibrate(view: View, hold: Boolean) {
+        val context = view.context
         val prefs = Settings.preferences(context)
         if (!prefs.getBoolean(Settings.KEY_HAPTIC, true)) return
-        val vibrator = vibrator(context)?.takeIf { it.hasVibrator() } ?: return
         val strength = HapticStrength.of(prefs.getString(Settings.KEY_HAPTIC_STRENGTH, null))
-        val pattern = effect(vibrator, strength, hold)
+        if (strength == HapticStrength.STANDARD) {
+            val action = if (hold) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_PRESS
+            if (view.performHapticFeedback(action)) return
+        }
+        val vibrator = vibrator(context)?.takeIf { it.hasVibrator() } ?: return
+        dispatch(vibrator, effect(vibrator, strength, hold))
+    }
+
+    private fun dispatch(vibrator: Vibrator, pattern: VibrationEffect) {
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 // 不带用途的短震会被归成 TOUCH，跟着系统「触摸振动」走（不少机型缺省关，直接丢掉）；
@@ -55,7 +73,7 @@ object Haptics {
             return when (strength) {
                 HapticStrength.LIGHT -> VibrationEffect.createOneShot(LIGHT_MS, light(vibrator))
                 HapticStrength.STANDARD -> VibrationEffect.createOneShot(if (hold) HOLD_MS else TAP_MS, VibrationEffect.DEFAULT_AMPLITUDE)
-                HapticStrength.STRONG -> VibrationEffect.createOneShot((if (hold) HOLD_MS else TAP_MS) * 2, VibrationEffect.DEFAULT_AMPLITUDE)
+                HapticStrength.STRONG -> VibrationEffect.createOneShot(if (hold) 20L else 12L, VibrationEffect.DEFAULT_AMPLITUDE)
             }
         }
         return when (strength) {

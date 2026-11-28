@@ -100,7 +100,8 @@ fn segment_clause(chars: &[char], model: &dyn LanguageModel) -> (Vec<String>, bo
 }
 
 /// 是不是汉字（CJK 统一表意文字各区）。
-pub(crate) fn is_han(c: char) -> bool {
+/// 判断字符是否落在汉字区块内。
+pub fn is_han(c: char) -> bool {
     matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x323AF)
 }
 

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import app.qingjian.inputmethod.R
@@ -81,6 +82,7 @@ class KeyboardView(
     }
 
     private var rows: List<List<Key>> = emptyList()
+    private var lastStepFeedbackAt = 0L
     private var slots: List<KeySlot> = emptyList()
     private val pressed = HashMap<Int, KeySlot>()
 
@@ -398,7 +400,9 @@ class KeyboardView(
             timer.removeCallbacks(longPress)
             longPressPointer = -1
         }
-        flickArmed = up > metrics.density * FLICK_DP
+        val armed = up > metrics.density * FLICK_DP
+        if (armed && !flickArmed) stepFeedback()
+        flickArmed = armed
         // 删除键往上划够了：不再连删，抬手清空
         if (flickArmed && flickSlot?.key == Key.Backspace) timer.removeCallbacks(repeatBackspace)
     }
@@ -427,7 +431,7 @@ class KeyboardView(
         choiceItems = choicesOf(key)
         if (choiceItems.isEmpty()) return
         choiceTracking = false
-        Haptics.hold(context)
+        Haptics.hold(this)
         getLocationOnScreen(screenLocation)
         choicePopup.show(
             choiceItems.map { ChoicePopup.Item(it) },
@@ -471,7 +475,7 @@ class KeyboardView(
         if (spacePointer < 0 || cursorMode || voiceMode) return
         if (settings.voiceHoldSpace && listener.onVoiceHold()) {
             voiceMode = true
-            Haptics.hold(context)
+            Haptics.hold(this)
             invalidate()
             return
         }
@@ -490,7 +494,8 @@ class KeyboardView(
     private fun enterCursorMode() {
         if (spacePointer < 0 || cursorMode) return
         cursorMode = true
-        Haptics.hold(context)
+        Haptics.hold(this)
+        lastStepFeedbackAt = SystemClock.uptimeMillis()
     }
 
     /** 按着空格横着滑：横向滑开一段（比竖向多）就进挪光标，之后每 [CURSOR_STEP_DP] 挪一格。 */
@@ -507,6 +512,7 @@ class KeyboardView(
         if (steps == 0) return
         spaceAnchorX += steps * step
         listener.onCursorMove(steps)
+        stepFeedback()
     }
 
     private fun release() {
@@ -531,7 +537,14 @@ class KeyboardView(
     }
 
     private fun tapFeedback() {
-        Haptics.tap(context)
+        Haptics.tap(this)
+    }
+
+    private fun stepFeedback() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastStepFeedbackAt < STEP_FEEDBACK_INTERVAL_MS) return
+        lastStepFeedbackAt = now
+        Haptics.step(this)
     }
 
     /** 键之间的缝也算最近那个键的，手指落在缝里不丢键。 */
@@ -559,5 +572,6 @@ class KeyboardView(
          */
         const val FLICK_SLOPE = 1.2f
         const val CURSOR_STEP_DP = 14f
+        const val STEP_FEEDBACK_INTERVAL_MS = 32L
     }
 }

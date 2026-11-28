@@ -19,7 +19,8 @@ impl Engine {
         if limit == 0 || !self.composition.is_empty() {
             return Vec::new();
         }
-        let Some(previous) = self.chain.previous() else {
+        let context = self.chain.context();
+        let Some(previous) = context.previous else {
             return Vec::new();
         };
         let fits = |word: &str| {
@@ -37,15 +38,18 @@ impl Engine {
                 }
             }
         }
-        // 多取一些：过滤掉的（标点、英文、长片段）不占名额
-        for word in self.language_model.successors(previous, limit * 4) {
-            if words.len() >= limit {
-                break;
-            }
-            if fits(&word) && !words.contains(&word) {
-                words.push(word);
-            }
+        // 长一点的上下文有词条时先给它几席，再用上一个词补足。拼起来仍只查随包模型。
+        if let Some(earlier) = context.earlier {
+            let combined = [earlier, previous].concat();
+            let available = limit.saturating_sub(words.len());
+            let preferred = (limit / 2).max(1).min(available);
+            let candidates = self.language_model.successors(&combined, preferred * 4);
+            extend_unique(&mut words, candidates, preferred, &fits);
         }
+        // 多取一些：过滤掉的（标点、英文、长片段）不占名额。
+        let available = limit.saturating_sub(words.len());
+        let candidates = self.language_model.successors(previous, available * 4);
+        extend_unique(&mut words, candidates, available, &fits);
         words
             .into_iter()
             .map(|word| self.traditional.convert(&word))
@@ -80,5 +84,22 @@ impl Engine {
         self.punctuation.note_committed(&word);
         self.note_text(&word);
         self.traditional.convert(&word)
+    }
+}
+
+fn extend_unique(
+    words: &mut Vec<String>,
+    candidates: Vec<String>,
+    additional: usize,
+    fits: impl Fn(&str) -> bool,
+) {
+    let end = words.len() + additional;
+    for word in candidates {
+        if words.len() == end {
+            break;
+        }
+        if fits(&word) && !words.contains(&word) {
+            words.push(word);
+        }
     }
 }

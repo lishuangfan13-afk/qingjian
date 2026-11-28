@@ -94,7 +94,7 @@ abstract class PanelView(
         }
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            Haptics.tap(context)
+            Haptics.tap(this@PanelView)
             if (hasHeader && e.y < headerHeight && e.x < ink.dp(BACK_WIDTH_DP)) onBack() else onTap(e.x, e.y)
             invalidate()
             return true

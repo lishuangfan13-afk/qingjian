@@ -85,7 +85,7 @@ class VoicePanel(
         val next = targetAt(screenX - location[0], screenY - location[1])
         if (next == target) return
         target = next
-        if (next != Target.NONE) Haptics.tap(context)
+        if (next != Target.NONE) Haptics.tap(this)
         invalidate()
     }
 
@@ -209,7 +209,7 @@ class VoicePanel(
             y > rowY - near && x > width - ink.dp(80f) -> { actions.onFinish(act = false, hide = false); true }
             else -> false
         }
-        if (tapped) Haptics.tap(context)
+        if (tapped) Haptics.tap(this)
         return true
     }
 

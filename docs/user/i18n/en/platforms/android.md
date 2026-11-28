@@ -61,14 +61,13 @@ The 试一试 (Try it) box on the home screen lets you try typing right away.
 
 ## Voice input
 
-First choose a recognition service under 设置 → 语音识别 (Settings → Speech recognition) in the Qingjian app. Currently you can choose Volcano Engine's Doubao streaming speech recognition: enable it in the Volcano Engine console, create an API key and enter it here, choose the billing type you signed up for (hourly or concurrent), and tap 测试连接 (Test connection) to check.
-These settings are separate from the 云端大模型 (Cloud LLM) used for translation, and don't affect each other; the key is stored encrypted on the phone. Without a recognition service, tapping a voice entry point shows a line in place of the toolbar; tap it to open the 语音识别 (Speech recognition) page.
+Voice input runs the bundled X-ASR Chinese–English streaming model on the phone. Grant microphone permission the first time you use it.
 
 - Three entry points: hold the space bar for a moment (设置 → 键盘 → 手势 → 长按空格说话 (Settings → Keyboard → Gestures → Hold space to talk), on by default), the microphone in the toolbar, and the voice key in the bottom bar on full-screen phones. The first time, the system asks whether to allow Qingjian to use the microphone.
-- As you speak, the recognized text appears in the input field (underlined, not final yet) and is finalized when you finish.
+- As you speak, the text appears underlined as a preview. When you finish, the keyboard briefly collects the end of the audio, completes decoding, and checks high-confidence homophone replacements with a small local language model before inserting the result.
 - Holding the space bar: release to finish; slide onto 撤回输入 (Withdraw) on the left and release to discard that part; slide onto the area on the right and release to finalize and immediately perform the field's action (Send in a chat box). Sliding left and right while holding the space bar still moves the cursor.
 - Tapping in: tap the microphone or keyboard icon below when you've finished to return to the keyboard; tap ⌄ to finish and close the keyboard; the two arcs can be tapped too.
-- While you speak, the audio is sent to Volcano Engine for recognition, which uses data and incurs service charges. Recognized text counts toward your typing statistics like typed text, and is converted to Traditional Chinese when Traditional output is on.
+- Audio and intermediate text stay in memory for the current recognition session. When Traditional Chinese output is enabled, the final text uses that setting.
 
 ## Swipe typing
 

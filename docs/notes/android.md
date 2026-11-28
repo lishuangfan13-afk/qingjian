@@ -166,7 +166,8 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 - 深浅色：`appearance` 三选一（跟随系统 / 浅色 / 深色，同 PC），跟随系统时看 `uiMode`，系统切换时服务的 `onConfigurationChanged` 重建键盘。锁定浅色的主题（四个角色主题）以主题为准，`Palette.dark` 用 Rust 判断后的结果，候选条也按它画。
 - 字号：四档（小 0.88 / 标准 / 大 1.15 / 特大 1.3），对应 PC 的候选字号与译文字号，手机上合成一项、按比例调（用户选的）。Rust 侧把主题的 `candidate` / `annotation` 字号乘上倍数交 `Theme::with_text_sizes`；
   候选条在样式上写死的 19 点跟着缩放（渲染器的 `font_ref` 改动），译文截断宽度同比放大；条高按 `max(1, 倍数)` 放大，展开的候选网格同比缩放。键面上的字不跟（用户选的），另有「键面字号」（`key_text_size`，同样四档，`KeyPainter` 画字时乘倍数）。
-- 震动强度（`haptic_strength`）：标准是原来的预置 TICK / CLICK，重一档是 CLICK / HEAVY_CLICK；预置效果不能缩放，轻一档用合成振动按 0.5 缩小 tick 原语，不支持时退回小振幅短震。
+- 震动强度（`haptic_strength`）：标准档优先用系统的按键和长按触感，轻档尝试缩放振动原语，重档用 CLICK / HEAVY_CLICK。水平挪光标和上滑触发用至多每 32 ms 一次的轻反馈。
+- 截屏开关（`allow_screenshots`）默认关闭。打开后允许截取普通键盘与设置窗口。IME 根据编辑器私密状态保持对应窗口的保护。
 
 ## 语音输入
 
@@ -174,6 +175,7 @@ PC 设置程序的「高级」页（配置文件、日志、输入日志）在�
 
 - 入口都进 `voice/VoiceInput`：`KeyboardView` 按住空格 400 ms 不动问 `onVoiceHold`（开着「长按空格说话」时），开不起来退回挪光标；横向滑开一格（14 dp）先到就是挪光标。工具栏话筒与全面屏底栏语音键是点按进。
 - `OfflineRecognizer` 用 `AudioRecord`（`VOICE_RECOGNITION`）采集 16 kHz 单声道，每 50 毫秒一段，识别线程边读边出文字。两条线程之间用有界内存队列，模型冷载入期间也先采集音频。每段录音单独开一条识别流，完成或撤回时释放流，收起键盘或切换输入框时取消本段。不会把 PCM、候选或结果写到文件。
+- 正常结束允许短暂补录，目标 180 ms。录音线程停采后非阻塞读取剩余音频，解码线程读完队列后调用 `inputFinished`。含章·通变在解码线程对词库提供的同音同调候选做整段评分，限制每段改一字，不跨语音会话缓存模型输入。
 - 中间结果用 `setComposingText` 放进输入框（走 `Composer.Host.connection`，快捷翻译、常用语编辑条开着时进编辑条）；最终结果经 `Session::commit_voice` → `Engine::commit_voice` 上屏，替换编辑中的那段。开始前组句先落下（同回车）。
 - `VoicePanel`（`PanelKind.VOICE`）由 `InputPanel.openVoice` 盖上，不经 `openPanel`；返回键、换输入框、收起键盘、键盘重建都取消这一段。两块弧是面板下方一个大圆（半径 = 面板宽）顶上离正上方 4°–28° 的两段，按着空格时 `KeyboardView` 把手指的屏幕坐标交 `VoicePanel.track` 判落在哪块（判定比画出来的宽一些），松手时按它撤回、上屏并执行动作或只上屏。右块写 `enterLabel`（快捷翻译条开着时用它的），执行动作走 `sendDefaultEditorAction`；多行框写「完成」。
 - 录音权限：`MicrophonePermissionActivity` 透明窗口代为 `requestPermissions`（自己的任务、不进最近任务，免得把 App 带到前台），结果回调给入口，给了直接开始。拒绝了入口提示没有权限。

@@ -1,4 +1,4 @@
-"""Verify and stage the pinned sherpa-onnx AAR and streaming X-ASR weights."""
+"""校验并打包 sherpa-onnx、X-ASR 与含章语境模型。"""
 
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ AAR_SHA256 = "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50"
 MODEL = "sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05"
 MODEL_SHA256 = "8a6fca056e1a342546edd78be4d50274e2c01898e7b8ae8fc336f6410319c399"
 MODEL_FILES = ("encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt")
+CONTEXT_RELEASES = "https://github.com/qingjian-team/qingjian-models/releases/download"
+CONTEXT_TAG = "hanzhang-tongbian-v1.0.0"
+CONTEXT_SHA256 = "8661aea75ca3ba431c6f0398bf7ef9883f806b33fe97d03dd0f0bcfec52ab801"
 
 
 def sha256(path: Path) -> str:
@@ -27,11 +30,11 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(cache: Path, tag: str, name: str, expected: str) -> Path:
+def download(cache: Path, tag: str, name: str, expected: str, releases: str = RELEASES) -> Path:
     path = cache / name
     if path.is_file() and sha256(path) == expected:
         return path
-    request = urllib.request.Request(f"{RELEASES}/{tag}/{name}", headers={"User-Agent": "Qingjian-ASR-Build"})
+    request = urllib.request.Request(f"{releases}/{tag}/{name}", headers={"User-Agent": "Qingjian-ASR-Build"})
     with tempfile.TemporaryDirectory(dir=cache) as temporary:
         partial = Path(temporary) / name
         print(f"Downloading {name}", flush=True)
@@ -73,6 +76,22 @@ def main(cache: Path, output: Path) -> None:
     speech_assets = output / "assets" / "speech"
     speech_assets.parent.mkdir(parents=True, exist_ok=True)
     stage_model(model, speech_assets)
+    context = download(cache, CONTEXT_TAG, f"{CONTEXT_TAG}.tar.gz.part1", CONTEXT_SHA256, CONTEXT_RELEASES)
+    data_assets = speech_assets.parent / "data"
+    data_assets.mkdir(exist_ok=True)
+    with tarfile.open(context, "r:gz") as bundle:
+        for source, target in (
+            ("hanzhang-tongbian-small.qjm", data_assets / "voice-context.qjm"),
+            ("LICENSE", speech_assets / "LICENSE-TONGBIAN.txt"),
+        ):
+            member = bundle.getmember(f"hanzhang/tongbian/{source}")
+            if not member.isfile() or member.size <= 0:
+                raise ValueError(f"Invalid context model archive member: {source}")
+            stream = bundle.extractfile(member)
+            if stream is None:
+                raise ValueError(f"Unreadable context model archive member: {source}")
+            with stream, target.open("wb") as out:
+                shutil.copyfileobj(stream, out)
     shutil.copyfile(aar, output / "sherpa-onnx.aar")
 
 

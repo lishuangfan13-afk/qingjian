@@ -53,6 +53,17 @@ class SettingsPage(private val activity: Activity, private val ui: SettingsWidge
                 ui.entry(Icon.BOOK, R.string.page_dictionaries, null) { open(DictionariesActivity::class.java) },
             ))
             addView(learning(settings))
+            val prefs = Settings.preferences(activity)
+            addView(ui.group(
+                R.string.section_privacy,
+                ui.toggle(
+                    R.string.allow_screenshots_title, R.string.allow_screenshots_note,
+                    prefs.getBoolean(Settings.KEY_ALLOW_SCREENSHOTS, false),
+                ) { enabled ->
+                    prefs.edit().putBoolean(Settings.KEY_ALLOW_SCREENSHOTS, enabled).apply()
+                    Settings.applyScreenshotPolicy(activity, activity.window)
+                },
+            ))
             addView(ui.group(
                 null,
                 ui.entry(Icon.INFO, R.string.page_about, null, muted = true) { open(AboutActivity::class.java) },

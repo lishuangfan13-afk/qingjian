@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import app.qingjian.inputmethod.R
+import app.qingjian.inputmethod.core.BundledData
+import app.qingjian.inputmethod.core.Native
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
@@ -22,14 +24,16 @@ import kotlin.math.sqrt
 
 /** X-ASR 直接从 APK 读模型。录音和识别各有一条线程，音频和结果只在这次输入期间留在内存。 */
 internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer {
-    private enum class Phase { RECORDING, FINISHING, CANCELED }
-
     private class Utterance(val listener: VoiceRecognizer.Listener) {
         // 第一次载入模型比后续慢，保留最先说的内容；队列满时停止，避免静默丢字。
         val audio = ArrayBlockingQueue<FloatArray>(100)
-        @Volatile var phase = Phase.RECORDING
+        @Volatile var finishAtMs = Long.MAX_VALUE
+        @Volatile var canceled = false
+        @Volatile var decodeFailed = false
         @Volatile var captureDone = false
         @Volatile var captureError: Int? = null
+
+        fun keepRecording(nowMs: Long): Boolean = !canceled && !decodeFailed && nowMs < finishAtMs
 
         fun discardAudio() {
             while (true) (audio.poll() ?: return).fill(0f)
@@ -44,6 +48,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
 
     // 只在识别线程读写。每段录音另开流，结束时销毁，模型可以留热。
     private var recognizer: OnlineRecognizer? = null
+    private var corrector: Long? = null
 
     override val needsMicrophone = true
     override val available: Boolean by lazy {
@@ -61,12 +66,14 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
     }
 
     override fun finish() {
-        active?.phase = Phase.FINISHING
+        active?.takeIf { it.finishAtMs == Long.MAX_VALUE }?.let {
+            it.finishAtMs = SystemClock.elapsedRealtime() + CAPTURE_TAIL_MS
+        }
     }
 
     override fun cancel() {
         active?.let { utterance ->
-            utterance.phase = Phase.CANCELED
+            utterance.canceled = true
             main.removeCallbacksAndMessages(utterance)
             utterance.discardAudio()
         }
@@ -81,6 +88,8 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
         decoderWorker.execute {
             recognizer?.release()
             recognizer = null
+            corrector?.let(Native::destroyVoiceCorrector)
+            corrector = null
         }
         decoderWorker.shutdown()
     }
@@ -90,7 +99,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
         var record: AudioRecord? = null
         val pcm = ShortArray(CHUNK_SAMPLES)
         try {
-            if (utterance.phase != Phase.RECORDING) return
+            if (!utterance.keepRecording(SystemClock.elapsedRealtime())) return
             val minSize = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
             val microphone = AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, CHANNEL, ENCODING,
@@ -98,21 +107,26 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
             )
             record = microphone
             check(microphone.state == AudioRecord.STATE_INITIALIZED)
-            if (utterance.phase != Phase.RECORDING) return
+            if (!utterance.keepRecording(SystemClock.elapsedRealtime())) return
             microphone.startRecording()
             check(microphone.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-            while (utterance.phase == Phase.RECORDING) {
+            while (utterance.keepRecording(SystemClock.elapsedRealtime())) {
                 val count = microphone.read(pcm, 0, pcm.size)
                 check(count >= 0)
-                if (count == 0 || utterance.phase == Phase.CANCELED) continue
-                val samples = FloatArray(count) { pcm[it] / 32768f }
-                if (!utterance.audio.offer(samples)) {
-                    samples.fill(0f)
-                    utterance.captureError = R.string.voice_local_busy
-                    break
+                if (count == 0) continue
+                if (!enqueue(utterance, pcm, count)) break
+                if (utterance.finishAtMs == Long.MAX_VALUE) {
+                    val level = level(pcm, count)
+                    post(utterance) { it.onLevel(level) }
                 }
-                val level = level(pcm, count)
-                post(utterance) { it.onLevel(level) }
+            }
+            if (!utterance.canceled && !utterance.decodeFailed && utterance.captureError == null) {
+                microphone.stop()
+                // 停止采集后，把系统缓冲区里最后不足一块的真实音频也交给识别线程。
+                while (!utterance.canceled && !utterance.decodeFailed) {
+                    val count = microphone.read(pcm, 0, pcm.size, AudioRecord.READ_NON_BLOCKING)
+                    if (count <= 0 || !enqueue(utterance, pcm, count)) break
+                }
             }
         } catch (_: Exception) {
             utterance.captureError = R.string.voice_local_microphone_failed
@@ -125,8 +139,17 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
                 runCatching { microphone.release() }
             }
             utterance.captureDone = true
-            if (utterance.phase == Phase.CANCELED) utterance.discardAudio()
+            if (utterance.canceled || utterance.decodeFailed) utterance.discardAudio()
         }
+    }
+
+    private fun enqueue(utterance: Utterance, pcm: ShortArray, count: Int): Boolean {
+        if (utterance.canceled || utterance.decodeFailed) return false
+        val samples = FloatArray(count) { pcm[it] / 32768f }
+        if (utterance.audio.offer(samples)) return true
+        samples.fill(0f)
+        utterance.captureError = R.string.voice_local_busy
+        return false
     }
 
     private fun recognize(utterance: Utterance) {
@@ -139,7 +162,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
                 finishResult(utterance, "")
                 return
             }
-            if (utterance.phase == Phase.CANCELED) return
+            if (utterance.canceled) return
             val model = getModel()
             val current = model.createStream()
             stream = current
@@ -147,7 +170,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
             var samples: FloatArray? = firstSamples
             while (samples != null) {
                 try {
-                    if (utterance.phase == Phase.CANCELED) return
+                    if (utterance.canceled) return
                     current.acceptWaveform(samples, SAMPLE_RATE)
                 } finally {
                     samples.fill(0f)
@@ -161,11 +184,14 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
                 }
                 samples = nextAudio(utterance)
             }
-            if (utterance.phase == Phase.CANCELED) return
+            if (utterance.canceled) return
             current.acceptWaveform(FloatArray(TAIL_SAMPLES), SAMPLE_RATE)
             current.inputFinished()
             decode(model, current, utterance)
-            finishResult(utterance, model.getResult(current).text.trim())
+            if (utterance.canceled) return
+            val text = model.getResult(current).text.trim()
+            val result = if (text.isNotEmpty() && utterance.captureError == null) correct(text) else text
+            finishResult(utterance, result)
         } catch (_: Exception) {
             stopOnDecodeError(utterance)
         } catch (_: LinkageError) {
@@ -177,8 +203,13 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
         }
     }
 
+    private fun correct(text: String): String = runCatching {
+        val handle = corrector ?: Native.createVoiceCorrector(BundledData.ensure(context).path).also { corrector = it }
+        if (handle == 0L) text else Native.correctVoice(handle, text) ?: text
+    }.getOrDefault(text)
+
     private fun nextAudio(utterance: Utterance): FloatArray? {
-        while (utterance.phase != Phase.CANCELED) {
+        while (!utterance.canceled) {
             if (utterance.captureDone) return utterance.audio.poll()
             utterance.audio.poll(50L, TimeUnit.MILLISECONDS)?.let { return it }
         }
@@ -204,7 +235,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
 
     private fun decode(model: OnlineRecognizer, stream: OnlineStream, utterance: Utterance): Boolean {
         var decoded = false
-        while (utterance.phase != Phase.CANCELED && model.isReady(stream)) {
+        while (!utterance.canceled && model.isReady(stream)) {
             model.decode(stream)
             decoded = true
         }
@@ -219,8 +250,8 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
     }
 
     private fun stopOnDecodeError(utterance: Utterance) {
-        if (utterance.phase == Phase.CANCELED) return
-        utterance.phase = Phase.FINISHING
+        if (utterance.canceled) return
+        utterance.decodeFailed = true
         post(utterance, terminal = true) { it.onError(context.getString(R.string.voice_local_model_failed)) }
     }
 
@@ -229,7 +260,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
         terminal: Boolean = false,
         action: (VoiceRecognizer.Listener) -> Unit,
     ) {
-        if (utterance.phase == Phase.CANCELED) return
+        if (utterance.canceled) return
         main.postAtTime({
             if (active === utterance) {
                 if (terminal) active = null
@@ -253,6 +284,7 @@ internal class OfflineRecognizer(private val context: Context) : VoiceRecognizer
         const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
         const val CHUNK_SAMPLES = SAMPLE_RATE / 20
+        const val CAPTURE_TAIL_MS = 180L
         const val TAIL_SAMPLES = SAMPLE_RATE / 4
     }
 }

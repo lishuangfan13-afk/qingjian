@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.view.KeyEvent
 import android.view.View
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
@@ -75,13 +74,17 @@ class QingjianInputMethodService :
     }
 
     /** 设置页改了就重建键盘，开着键盘能马上看到。 */
-    private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        if (!writingSettings) setInputView(onCreateInputView())
+    private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Settings.KEY_ALLOW_SCREENSHOTS) {
+            Settings.applyScreenshotPolicy(this, window.window, composer.privateInput)
+        } else if (!writingSettings) {
+            setInputView(onCreateInputView())
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
-        window.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        Settings.applyScreenshotPolicy(this, window.window)
         engine = Engine(this) { composer.onEngineReady() }
         composer = Composer(engine, this)
         voice = VoiceInput(this, this)
@@ -142,6 +145,7 @@ class QingjianInputMethodService :
         composer.directInput = attribute.wantsDirectInput()
         composer.plainPunctuation = attribute.wantsPlainPunctuation()
         composer.privateInput = attribute.wantsPrivacy()
+        Settings.applyScreenshotPolicy(this, window.window, composer.privateInput)
         if (!restarting || composer.directInput || composer.privateInput) {
             voice.cancel(clearComposition = false)
         }
@@ -161,7 +165,7 @@ class QingjianInputMethodService :
 
     override fun onWindowShown() {
         super.onWindowShown()
-        window.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        Settings.applyScreenshotPolicy(this, window.window, composer.privateInput)
     }
 
     override fun onWindowHidden() {
